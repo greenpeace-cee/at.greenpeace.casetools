@@ -53,7 +53,8 @@ status "Closed" and never clears it (except in its "Change Case Status" form).
 
 These parameters only apply to existing cases (`id` is required). The extra
 activity parameters are passed to API3 `Activity.create`. By default, the
-activities are filed on the case, with the case clients as targets.
+activities are filed on the case, with the case clients as targets and the
+logged-in user as source; without a logged-in user, pass `source_contact_id`.
 
 ##### Params related to case managers:
 - `new_case_manager_ids` (array) - updates case managers. All case managers not in this param will be removed.
@@ -72,6 +73,7 @@ activities are filed on the case, with the case clients as targets.
 
 Managers and tags are compared as sets: the same IDs in a different order are
 no change.
+
 ---
 ### New APIs:
 
@@ -88,7 +90,7 @@ The action changes the case client and moves the old client's activity contacts
 the "Case Coordinator is" relationships of the case. It creates a `Reassigned
 Case` activity on the case. All changes are made in one transaction.
 
-Results example:
+Result values example:
 ```php
 [
   'id' => 12,
@@ -111,7 +113,7 @@ This API returns list of case manager ids.
 Available params:
 - `case_id`(int)(required) - Case id.
 
-Results example:
+Result values example:
 ```php
 [
   'manager_ids' => [1, 2, 3]
@@ -126,7 +128,7 @@ type settings of a case's case type.
 Available params:
 - `case_id`(int)(required) - Case id.
 
-Results example:
+Result values example:
 ```php
 [
     'case_manager_relationship_settings' => [
@@ -134,9 +136,9 @@ Results example:
         'manager_relationship_type_id' => '9',
         'manager_relationship_direction' => '_a_b',
         'manager_column_name' => "contact_id_b",
-        'client_column_name' => "contact_id_a"
+        'client_column_name' => "contact_id_a",
         'manager_relationship_type' => [
-            'id': '9',
+            'id' => '9',
             'name_a_b' => "Case Coordinator is",
             'label_a_b' => "Case Coordinator is",
             'name_b_a' => "Case Coordinator",
