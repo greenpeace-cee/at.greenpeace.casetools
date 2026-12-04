@@ -105,7 +105,7 @@ class CRM_Casetools_Utils_CaseManager {
   public function setManagerIds($newManagerIds) {
     $this->validateNewManagerIds($newManagerIds);
     $currentManagerIds = $this->getCaseManagerContactIds();
-    $neededToSetManagerIds = array_diff($newManagerIds,$currentManagerIds);
+    $neededToSetManagerIds = array_diff($newManagerIds, $currentManagerIds);
     $neededToUnsetManagerIds = array_diff($currentManagerIds, $newManagerIds);
 
     foreach ($neededToSetManagerIds as $managerContactId) {
@@ -193,7 +193,7 @@ class CRM_Casetools_Utils_CaseManager {
    *
    * @param $managerContactId
    * @param $clientContactId
-
+   *
    * @return array
    */
   private function findRelationship($managerContactId, $clientContactId) {

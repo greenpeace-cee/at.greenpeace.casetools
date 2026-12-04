@@ -1,7 +1,7 @@
 <?php
 
 class CRM_Casetools_Utils_Settings {
-  
+
   /**
    * Cache for relationship type info which use for case managers
    *
@@ -52,7 +52,8 @@ class CRM_Casetools_Utils_Settings {
             "is_active",
           ],
         ]);
-      } catch (CRM_Core_Exception $e) {
+      }
+      catch (CRM_Core_Exception $e) {
         self::$caseManagerRelationshipTypeInfo[$caseType] = NULL;
         return self::$caseManagerRelationshipTypeInfo[$caseType];
       }

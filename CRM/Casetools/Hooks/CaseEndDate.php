@@ -40,7 +40,8 @@ class CRM_Casetools_Hooks_CaseEndDate {
 
     if (in_array($currentStatusId, $closedStatusesValues) && in_array($newStatusId, $openedStatusesValues)) {
       $params['end_date'] = '';
-    } else if (in_array($currentStatusId, $openedStatusesValues) && in_array($newStatusId, $closedStatusesValues)) {
+    }
+    elseif (in_array($currentStatusId, $openedStatusesValues) && in_array($newStatusId, $closedStatusesValues)) {
       $params['end_date'] = (new DateTime())->format('Ymd');
     }
   }

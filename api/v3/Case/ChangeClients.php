@@ -18,7 +18,7 @@ function _civicrm_api3_case_change_clients_spec(&$spec) {
     'name'         => 'id',
     'title'        => 'Case ID',
     'type'         => CRM_Utils_Type::T_INT,
-    'api.required' => 1
+    'api.required' => 1,
   ];
 
   $spec['client_id'] = [
@@ -50,7 +50,7 @@ function civicrm_api3_case_change_clients($params)
   $return_values = [
     'id' => $params['id'],
     'client_id' => $params['client_id'],
-    'rows' => []
+    'rows' => [],
   ];
 
   // API3 only wraps create/delete/submit actions in a transaction. Use a
@@ -101,7 +101,8 @@ function change_clients_single_row($case_id, $client_id) : array
       ->addValue('case_id', $case_id)
       ->addValue('contact_id', $client_id)
       ->execute();
-  } catch (CRM_Core_Exception $e) {
+  }
+  catch (CRM_Core_Exception $e) {
     throw new CRM_Core_Exception('CaseContact change failed: ' . $e->getMessage());
   }
   $return_values['activity_id'] = change_clients_get_case_activities($case_id);
@@ -112,7 +113,8 @@ function change_clients_single_row($case_id, $client_id) : array
         change_clients_update_activity_contacts($activity_id, $current_client_id, $client_id)
       );
     }
-  } catch (CRM_Core_Exception $e) {
+  }
+  catch (CRM_Core_Exception $e) {
     throw new CRM_Core_Exception('ActivityContact update failed: ' . $e->getMessage());
   }
   $return_values['relationship'] = change_clients_change_case_relationships($case_id, $current_client_id, $client_id);
@@ -134,7 +136,7 @@ function change_clients_get_case_activities($case_id): array
       FROM civicrm_case_activity
       WHERE civicrm_case_activity.case_id = %1";
   $dao = CRM_Core_DAO::executeQuery($case_activity_query, [
-    1 => [$case_id, 'Integer']
+    1 => [$case_id, 'Integer'],
   ]);
   while ($dao->fetch()) {
     $case_activity_ids[] = (int) $dao->activity_id;

@@ -7,7 +7,7 @@ class CRM_Casetools_Utils_Case {
    *
    * @var array|null
    */
-  protected static $caseStatuses = null;
+  protected static $caseStatuses = NULL;
 
   /**
    * Gets case statuses from database

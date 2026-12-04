@@ -14,7 +14,7 @@ function _civicrm_api3_activity_fileoncase_spec(&$spec) {
     'title'        => 'Activity ID',
     'type'         => CRM_Utils_Type::T_INT,
     'api.required' => 1,
-    'api.aliases'  => ['activity_id']
+    'api.aliases'  => ['activity_id'],
   ];
 
   $spec['case_id'] = [

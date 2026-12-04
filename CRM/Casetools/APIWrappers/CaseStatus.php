@@ -85,11 +85,10 @@ class CRM_Casetools_APIWrappers_CaseStatus implements API_Wrapper {
     $params = [
       'case_id' => $caseId,
       'activity_type_id' => 'Change Case Status',
-      'subject' => ts('Case status changed from %1 to %2', array(
-          1 => CRM_Core_PseudoConstant::getLabel('CRM_Case_BAO_Case', 'status_id', $oldStatus),
-          2 => CRM_Core_PseudoConstant::getLabel('CRM_Case_BAO_Case', 'status_id', $newStatus),
-        )
-      )
+      'subject' => ts('Case status changed from %1 to %2', [
+        1 => CRM_Core_PseudoConstant::getLabel('CRM_Case_BAO_Case', 'status_id', $oldStatus),
+        2 => CRM_Core_PseudoConstant::getLabel('CRM_Case_BAO_Case', 'status_id', $newStatus),
+      ]),
     ];
 
     $params['target_id'] = CRM_Casetools_Utils_Case::getClientIds($caseId);

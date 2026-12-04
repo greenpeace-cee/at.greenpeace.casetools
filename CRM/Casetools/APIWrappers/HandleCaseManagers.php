@@ -5,7 +5,7 @@
  *
  * Changes case managers if exists 'new_case_manager_ids' param.
  * All case managers not in 'new_case_manager_ids' param will be removed.
- * 
+ *
  * Creates a 'case managers change activity' when the Case.create API is used with
  * the "track_managers_change" parameter set to TRUE.
  *
@@ -42,10 +42,10 @@ class CRM_Casetools_APIWrappers_HandleCaseManagers implements API_Wrapper {
     if (!array_diff($currentIds, $newIds) && !array_diff($newIds, $currentIds)) {
       return $result;
     }
-    
+
     $managersChangeReport = $caseManager->setManagerIds($apiRequest['params']['new_case_manager_ids']);
 
-    if (!empty($apiRequest['params']['track_managers_change']))  {
+    if (!empty($apiRequest['params']['track_managers_change'])) {
       $activityParams = [];
       if (!empty($apiRequest['params']['managers_change_activity_params']) && is_array($apiRequest['params']['managers_change_activity_params'])) {
         $activityParams = $apiRequest['params']['managers_change_activity_params'];
@@ -93,7 +93,7 @@ class CRM_Casetools_APIWrappers_HandleCaseManagers implements API_Wrapper {
       $managersNamesAfterUpdate[] = CRM_Contact_BAO_Contact::displayName($contactId);
     }
 
-    $subject = ts('Case id %1. Managers are changed.', [1 => $caseId,]);
+    $subject = ts('Case id %1. Managers are changed.', [1 => $caseId]);
     $details = ts('Managers are changed from: "%1" to "%2".', [
       1 => implode(', ', $managersNamesBeforeUpdate),
       2 => implode(', ', $managersNamesAfterUpdate),

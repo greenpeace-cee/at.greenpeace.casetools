@@ -87,7 +87,7 @@ class CRM_Casetools_Utils_Tag {
    */
   public static function isTagExist($entityTagId, $entityTableName) {
     if (empty($entityTagId) || empty($entityTableName)) {
-      return false;
+      return FALSE;
     }
 
     return (bool) \Civi\Api4\Tag::get(FALSE)
@@ -125,7 +125,7 @@ class CRM_Casetools_Utils_Tag {
    * @param $entityTableName
    * @param bool $isOnlyAddTags
    */
-  public static function setTagIdsToEntity($entityId, $newTagsIds, $entityTableName, $isOnlyAddTags = false) {
+  public static function setTagIdsToEntity($entityId, $newTagsIds, $entityTableName, $isOnlyAddTags = FALSE) {
     if (!$isOnlyAddTags) {
       self::deleteAllTagsRelatedToEntity($entityId, $entityTableName);
     }

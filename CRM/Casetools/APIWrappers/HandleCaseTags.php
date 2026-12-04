@@ -40,7 +40,7 @@ class CRM_Casetools_APIWrappers_HandleCaseTags implements API_Wrapper {
 
     $caseId = $apiRequest['params']['id'];
     $tagEntityTable = 'civicrm_case';
-    $isOnlyAddTags = false;
+    $isOnlyAddTags = FALSE;
 
     if (isset($apiRequest['params']['is_only_add_tags'])) {
       $isOnlyAddTags = (bool) $apiRequest['params']['is_only_add_tags'];
@@ -62,7 +62,7 @@ class CRM_Casetools_APIWrappers_HandleCaseTags implements API_Wrapper {
     $idsAfter = CRM_Casetools_Utils_Tag::getTagsIds($caseId, $tagEntityTable);
     $isChanged = array_diff($currentIds, $idsAfter) || array_diff($idsAfter, $currentIds);
 
-    if ($isChanged && !empty($apiRequest['params']['track_tags_change']))  {
+    if ($isChanged && !empty($apiRequest['params']['track_tags_change'])) {
         $activityParams = [];
         if (!empty($apiRequest['params']['tags_change_activity_params']) && is_array($apiRequest['params']['tags_change_activity_params'])) {
           $activityParams = $apiRequest['params']['tags_change_activity_params'];
