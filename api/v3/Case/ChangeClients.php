@@ -55,15 +55,9 @@ function civicrm_api3_case_change_clients($params)
 
   // API3 only wraps create/delete/submit actions in a transaction. Use a
   // savepoint, so a failure doesn't roll back the caller's transaction.
-  $transaction = new CRM_Core_Transaction(TRUE);
-  try {
+  CRM_Core_Transaction::create(TRUE)->run(function () use ($params, &$return_values) {
     $return_values['rows'][] = change_clients_single_row($params['id'], (int) $params['client_id']);
-  }
-  catch (Throwable $e) {
-    $transaction->rollback()->commit();
-    throw $e;
-  }
-  $transaction->commit();
+  });
 
   return civicrm_api3_create_success($return_values, $params, 'Case', 'change_clients');
 }
