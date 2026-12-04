@@ -157,9 +157,12 @@ abstract class CasetoolsTestCase extends TestCase implements HeadlessInterface, 
     ])['id'];
   }
 
-  protected function createCaseTag(string $name, array $usedFor = ['civicrm_case']): int {
+  /**
+   * Create a tag like the UI does: core generates the name from the label
+   */
+  protected function createCaseTag(string $label, array $usedFor = ['civicrm_case']): int {
     return \Civi\Api4\Tag::create(FALSE)
-      ->addValue('name', $name)
+      ->addValue('label', $label)
       ->addValue('used_for', $usedFor)
       ->execute()
       ->single()['id'];

@@ -36,21 +36,13 @@ class CRM_Casetools_Utils_Tag {
       return [];
     }
 
-    $preparedAvailableTags = [];
-    $availableTags = CRM_Core_BAO_Tag::getTagsUsedFor($entityTableName, FALSE);
-
-    if (!empty($availableTags)) {
-      foreach ($availableTags as $tagId => $availableTag) {
-        $preparedAvailableTags[$tagId] = [
-          'id' => $tagId,
-          'name' => $availableTag['name'],
-          'description' => $availableTag['description'],
-          'color' => $availableTag['color'],
-        ];
-      }
-    }
-
-    return $preparedAvailableTags;
+    return (array) \Civi\Api4\Tag::get(FALSE)
+      ->addSelect('id', 'name', 'label', 'description', 'color')
+      ->addWhere('used_for', 'CONTAINS', $entityTableName)
+      ->addWhere('is_tagset', '=', FALSE)
+      ->execute()
+      ->indexBy('id')
+      ->getArrayCopy();
   }
 
   /**

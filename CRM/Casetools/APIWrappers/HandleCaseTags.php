@@ -97,19 +97,19 @@ class CRM_Casetools_APIWrappers_HandleCaseTags implements API_Wrapper {
    * @param array $activityParams
    */
   private function createTagsChangeActivity($caseId, $tagsBeforeUpdate, $tagsAfterUpdate, $activityParams) {
-    $tagsNamesBeforeUpdate = [];
+    $tagLabelsBeforeUpdate = [];
     foreach ($tagsBeforeUpdate as $tag) {
-      $tagsNamesBeforeUpdate[] = $tag['name'];
+      $tagLabelsBeforeUpdate[] = $tag['label'];
     }
-    $tagsNamesAfterUpdate = [];
+    $tagLabelsAfterUpdate = [];
     foreach ($tagsAfterUpdate as $tag) {
-      $tagsNamesAfterUpdate[] = $tag['name'];
+      $tagLabelsAfterUpdate[] = $tag['label'];
     }
 
     $subject = ts('Case id %1. Tags are changed.', [1 => $caseId]);
     $details = ts('Tags are changed from: "%1" to "%2".', [
-      1 => implode(', ', $tagsNamesBeforeUpdate),
-      2 => implode(', ', $tagsNamesAfterUpdate),
+      1 => implode(', ', $tagLabelsBeforeUpdate),
+      2 => implode(', ', $tagLabelsAfterUpdate),
     ]);
 
     $params = [
