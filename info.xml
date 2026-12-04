@@ -29,11 +29,14 @@
   <comments/>
   <civix>
     <namespace>CRM/Casetools</namespace>
-    <format>23.02.1</format>
+    <format>26.10.3</format>
   </civix>
   <classloader>
     <psr0 prefix="CRM_" path="."/>
     <psr4 prefix="Civi\" path="Civi"/>
   </classloader>
-  <upgrader>CRM_Casetools_Upgrader</upgrader>
+  <upgrader>CiviMix\Schema\Casetools\AutomaticUpgrader</upgrader>
+  <mixins>
+    <mixin>scan-classes@1.0.0</mixin>
+  </mixins>
 </extension>
