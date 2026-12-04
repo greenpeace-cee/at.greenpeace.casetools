@@ -73,7 +73,7 @@ function civicrm_api3_case_change_clients($params)
  *
  * @param $case_id
  * @param $client_id
- * @return bool
+ * @return array
  * @throws CRM_Core_Exception
  */
 function change_clients_single_row($case_id, $client_id) : array
@@ -207,7 +207,6 @@ function change_clients_update_activity_contacts($activity_id, $current_client_i
  *
  * @return array
  * @throws \CRM_Core_Exception
- * @throws \Civi\API\Exception\UnauthorizedException
  */
 function change_clients_change_case_relationships($case_id, $current_client_id, $new_client_id): array {
   $result = \Civi\Api4\Relationship::update(FALSE)

@@ -27,7 +27,8 @@ class CRM_Casetools_APIWrappers_HandleCaseTags implements API_Wrapper {
   }
 
   /**
-   * Create a case managers change activity if requested
+   * Update the case tags, and create a tags change activity if requested
+   *
    * @param $apiRequest
    * @param $result
    *
@@ -63,19 +64,19 @@ class CRM_Casetools_APIWrappers_HandleCaseTags implements API_Wrapper {
     $isChanged = array_diff($currentIds, $idsAfter) || array_diff($idsAfter, $currentIds);
 
     if ($isChanged && !empty($apiRequest['params']['track_tags_change'])) {
-        $activityParams = [];
-        if (!empty($apiRequest['params']['tags_change_activity_params']) && is_array($apiRequest['params']['tags_change_activity_params'])) {
-          $activityParams = $apiRequest['params']['tags_change_activity_params'];
-        }
+      $activityParams = [];
+      if (!empty($apiRequest['params']['tags_change_activity_params']) && is_array($apiRequest['params']['tags_change_activity_params'])) {
+        $activityParams = $apiRequest['params']['tags_change_activity_params'];
+      }
 
-        $this->createTagsChangeActivity($caseId, $tagsBeforeUpdate, $tagsAfterUpdate, $activityParams);
+      $this->createTagsChangeActivity($caseId, $tagsBeforeUpdate, $tagsAfterUpdate, $activityParams);
     }
 
     return $result;
   }
 
   /**
-   * Is should handle case managers
+   * Should the case tags be updated?
    *
    * @param $apiRequest
    *
@@ -88,7 +89,7 @@ class CRM_Casetools_APIWrappers_HandleCaseTags implements API_Wrapper {
   }
 
   /**
-   * Record a managers change activity
+   * Record a tags change activity
    *
    * @param int $caseId
    * @param $tagsBeforeUpdate
