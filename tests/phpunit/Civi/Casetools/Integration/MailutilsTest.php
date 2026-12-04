@@ -24,7 +24,10 @@ class MailutilsTest extends CasetoolsTestCase {
     $caseId = $this->createCase($clientId, 'support_case');
     $threadId = \Civi\Api4\MailutilsThread::create(FALSE)->execute()->single()['id'];
     $firstEmailId = $this->createEmail($clientId, $threadId, 'first@example.org');
-    civicrm_api3('Activity', 'fileoncase', ['id' => $firstEmailId, 'case_id' => $caseId]);
+    \Civi\Api4\CaseActivity::create(FALSE)
+      ->addValue('case_id', $caseId)
+      ->addValue('activity_id', $firstEmailId)
+      ->execute();
     civicrm_api3('Case', 'create', ['id' => $caseId, 'status_id' => 'Closed']);
 
     $replyId = $this->createEmail($clientId, $threadId, 'reply@example.org');

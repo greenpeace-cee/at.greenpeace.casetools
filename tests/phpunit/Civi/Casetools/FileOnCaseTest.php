@@ -5,7 +5,7 @@ namespace Civi\Casetools;
 use Civi\Casetools\Test\CasetoolsTestCase;
 
 /**
- * API3 Activity.fileoncase
+ * API3 Activity.fileoncase (deprecated)
  *
  * @group headless
  */
@@ -32,6 +32,7 @@ class FileOnCaseTest extends CasetoolsTestCase {
       ->addValue('target_contact_id', [$this->clientId])
       ->execute()
       ->single()['id'];
+    $this->collectDeprecations();
   }
 
   public function hook_civicrm_post($op, $objectName, $objectId, &$objectRef) {
@@ -57,6 +58,8 @@ class FileOnCaseTest extends CasetoolsTestCase {
     $this->assertEquals($caseActivity['id'], $result['id']);
     $this->assertEquals($this->activityId, $result['values'][$result['id']]['activity_id']);
     $this->assertEquals([['create', $caseActivity['id'], $this->caseId, $this->activityId]], $this->postHooks);
+    $this->assertCount(1, $this->deprecations);
+    $this->assertStringStartsWith('API3 Activity.fileoncase is deprecated, use API4 CaseActivity.create.', $this->deprecations[0]);
   }
 
   public static function idParamProvider(): array {

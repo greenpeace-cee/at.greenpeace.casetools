@@ -124,6 +124,7 @@ class CaseManagersTest extends CasetoolsTestCase {
   }
 
   public function testGetManagerSettings(): void {
+    $this->collectDeprecations();
     $settings = civicrm_api3('CaseTools', 'get_manager_settings', ['case_id' => $this->caseId])['values']['case_manager_relationship_settings'];
     $relationshipTypeId = \CRM_Core_PseudoConstant::getKey('CRM_Contact_BAO_Relationship', 'relationship_type_id', 'Case Coordinator is');
     $this->assertEquals('casetools_test', $settings['case_type']);
@@ -132,12 +133,15 @@ class CaseManagersTest extends CasetoolsTestCase {
     $this->assertEquals('contact_id_b', $settings['manager_column_name']);
     $this->assertEquals('contact_id_a', $settings['client_column_name']);
     $this->assertEquals('Case Coordinator is', $settings['manager_relationship_type']['name_a_b']);
+    $this->assertCount(1, $this->deprecations);
+    $this->assertStringStartsWith('API3 CaseTools.get_manager_settings is deprecated', $this->deprecations[0]);
   }
 
   /**
    * @dataProvider caseToolsActionProvider
    */
   public function testCaseToolsUnknownCaseFails(string $action): void {
+    $this->collectDeprecations();
     $this->expectException(\CRM_Core_Exception::class);
     $this->expectExceptionMessage('Case does not exist.');
     civicrm_api3('CaseTools', $action, ['case_id' => $this->getUnusedId('civicrm_case')]);

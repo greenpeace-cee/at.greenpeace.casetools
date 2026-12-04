@@ -29,6 +29,8 @@ function _civicrm_api3_activity_fileoncase_spec(&$spec) {
 /**
  * Activity.fileoncase API
  *
+ * @deprecated since 1.0, use API4 CaseActivity.create.
+ *
  * @param array $params
  *
  * @return array
@@ -39,6 +41,7 @@ function _civicrm_api3_activity_fileoncase_spec(&$spec) {
  * @throws API_Exception
  */
 function civicrm_api3_activity_fileoncase($params) {
+  CRM_Core_Error::deprecatedWarning('API3 Activity.fileoncase is deprecated, use API4 CaseActivity.create.');
   $activity = new CRM_Activity_DAO_Activity();
   $activity->id = $params['id'];
   if (!$activity->find(TRUE)) {
