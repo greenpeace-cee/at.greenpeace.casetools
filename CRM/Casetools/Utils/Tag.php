@@ -125,15 +125,13 @@ class CRM_Casetools_Utils_Tag {
    * @param bool $isOnlyAddTags
    */
   public static function setTagIdsToEntity($entityId, $newTagsIds, $entityTableName, $isOnlyAddTags = FALSE) {
+    $currentTagIds = self::getTagsIds($entityId, $entityTableName);
     if (!$isOnlyAddTags) {
-      $removedTagIds = array_diff(self::getTagsIds($entityId, $entityTableName), $newTagsIds);
-      self::removeTags($entityId, $entityTableName, $removedTagIds);
+      self::removeTags($entityId, $entityTableName, array_diff($currentTagIds, $newTagsIds));
     }
 
     $entityIds = [$entityId];
-
-    // addEntitiesToTag() skips tags the entity already has
-    foreach ($newTagsIds as $tagId) {
+    foreach (array_unique(array_diff($newTagsIds, $currentTagIds)) as $tagId) {
       if (self::isTagExist($tagId, $entityTableName)) {
         CRM_Core_BAO_EntityTag::addEntitiesToTag($entityIds, $tagId, $entityTableName, FALSE);
       }

@@ -66,7 +66,7 @@ logged-in user as source; without a logged-in user, pass `source_contact_id`.
 - `status_change_activity` (array) - additional params for the activity created when `track_status_change` is set.
 ---
 ##### Params related to case tags:
-- `tags_ids` (array) - updates case tags. All case tags not in this param will be removed. Tags that aren't used for cases are ignored.
+- `tags_ids` (array) - updates case tags. All case tags not in this param will be removed. Tags that aren't used for cases are not added (but kept if the case already has them and they are listed).
 - `is_only_add_tags` (bool) - if it's set, it only adds the tags from `tags_ids` and doesn't remove other tags.
 - `track_tags_change` (bool) - if it's set and the tags change, it creates an activity (type `Change Case Tags`) with the tags before and after the change in its details.
 - `tags_change_activity_params` (array) - additional params for the activity created when `track_tags_change` is set.
@@ -88,7 +88,8 @@ Params:
 The action changes the case client and moves the old client's activity contacts
 (source, target, assignee) on the case's activities to the new client, as well as
 the case manager relationships (the manager role of the case type). Other case
-roles stay with the old client. It creates a `Reassigned Case` activity on the
+roles stay with the old client; for case types without a manager role, no
+relationships move. It creates a `Reassigned Case` activity on the
 case. All changes are made in one transaction.
 
 Result values example:

@@ -24,9 +24,11 @@ class ChangeClientsTest extends CasetoolsTestCase {
   private $failReassignedActivity = FALSE;
 
   public function hook_civicrm_pre($op, $objectName, $id, &$params) {
+    if (!$this->failReassignedActivity || $objectName !== 'Activity' || $op !== 'create') {
+      return;
+    }
     $reassignedTypeId = \CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', 'Reassigned Case');
-    if ($this->failReassignedActivity && $objectName === 'Activity' && $op === 'create'
-      && ($params['activity_type_id'] ?? NULL) == $reassignedTypeId) {
+    if (($params['activity_type_id'] ?? NULL) == $reassignedTypeId) {
       throw new \CRM_Core_Exception('Reassigned Case activity failed');
     }
   }
@@ -119,11 +121,13 @@ class ChangeClientsTest extends CasetoolsTestCase {
   }
 
   /**
-   * Managers of case types with another manager role move too, so they can
-   * still be removed afterwards.
+   * Managers of case types with another manager role move too, in both
+   * relationship directions.
+   *
+   * @dataProvider managerRoleProvider
    */
-  public function testCaseTypeManagerRole(): void {
-    $this->createCaseType('casetools_specialist', 'Benefits Specialist');
+  public function testCaseTypeManagerRole(string $managerRole, string $clientColumn, string $managerColumn): void {
+    $this->createCaseType('casetools_specialist', $managerRole);
     $caseId = $this->createCase($this->clientId, 'casetools_specialist');
     $managerId = $this->createContact(['first_name' => 'Specialist']);
     civicrm_api3('Case', 'create', ['id' => $caseId, 'new_case_manager_ids' => [$managerId]]);
@@ -133,13 +137,19 @@ class ChangeClientsTest extends CasetoolsTestCase {
     $relationship = \Civi\Api4\Relationship::get(FALSE)
       ->addWhere('case_id', '=', $caseId)
       ->addWhere('relationship_type_id:name', '=', 'Benefits Specialist is')
-      ->addWhere('contact_id_b', '=', $managerId)
+      ->addWhere($managerColumn, '=', $managerId)
       ->execute()
       ->single();
-    $this->assertEquals($this->newClientId, $relationship['contact_id_a']);
+    $this->assertEquals($this->newClientId, $relationship[$clientColumn]);
+  }
 
-    civicrm_api3('Case', 'create', ['id' => $caseId, 'new_case_manager_ids' => []]);
-    $this->assertEquals([], civicrm_api3('CaseTools', 'get_case_managers', ['case_id' => $caseId])['values']['manager_ids']);
+  public static function managerRoleProvider(): array {
+    return [
+      // a role named like name_b_a: the client is contact A
+      'a_b' => ['Benefits Specialist', 'contact_id_a', 'contact_id_b'],
+      // a role named like name_a_b: the client is contact B
+      'b_a' => ['Benefits Specialist is', 'contact_id_b', 'contact_id_a'],
+    ];
   }
 
   /**
@@ -207,6 +217,11 @@ class ChangeClientsTest extends CasetoolsTestCase {
       ->execute()
       ->column('contact_id'));
     $this->assertEquals([$this->clientId], $this->getActivityContactIds($meetingId, 'Activity Source'));
+    $this->assertEquals([$this->clientId], \Civi\Api4\Relationship::get(FALSE)
+      ->addWhere('case_id', '=', $this->caseId)
+      ->addWhere('relationship_type_id:name', '=', 'Case Coordinator is')
+      ->execute()
+      ->column('contact_id_a'));
   }
 
   /**

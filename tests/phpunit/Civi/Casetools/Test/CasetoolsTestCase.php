@@ -113,7 +113,7 @@ abstract class CasetoolsTestCase extends TestCase implements HeadlessInterface, 
 
   /**
    * Create a case type with the roles "Case Coordinator" and "Benefits
-   * Specialist", one of them as the manager role
+   * Specialist" (plus the manager role, if it's another one)
    *
    * @param string $name
    * @param string|null $managerRole NULL for a case type without a manager role
@@ -129,7 +129,8 @@ abstract class CasetoolsTestCase extends TestCase implements HeadlessInterface, 
       ],
       'caseRoles' => [],
     ];
-    foreach (['Case Coordinator', 'Benefits Specialist'] as $role) {
+    $roles = array_unique(array_filter(['Case Coordinator', 'Benefits Specialist', $managerRole]));
+    foreach ($roles as $role) {
       $definition['caseRoles'][] = ['name' => $role] + ($role === $managerRole ? ['creator' => 1, 'manager' => 1] : []);
     }
     \Civi\Api4\CaseType::create(FALSE)
