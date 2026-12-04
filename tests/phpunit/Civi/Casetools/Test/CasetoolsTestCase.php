@@ -127,8 +127,10 @@ abstract class CasetoolsTestCase extends TestCase implements HeadlessInterface, 
       static::$caseManagerRelationshipTypeInfo = [];
     }, NULL, \CRM_Casetools_Utils_Settings::class)();
     \CRM_Case_XMLProcessor::flushStaticCaches();
-    // option values created by earlier tests were rolled back
+    // option values and case types created by earlier tests were rolled back,
+    // but are still cached
     \CRM_Core_PseudoConstant::flush();
+    \Civi::cache('metadata')->clear();
 
     $this->userContactId = $this->createContact(['first_name' => 'Logged-in', 'last_name' => 'User']);
     \CRM_Core_Session::singleton()->set('userID', $this->userContactId);
@@ -201,6 +203,8 @@ abstract class CasetoolsTestCase extends TestCase implements HeadlessInterface, 
       ->execute();
     \CRM_Case_XMLProcessor::flushStaticCaches();
     \CRM_Core_PseudoConstant::flush();
+    // option lists of table pseudoconstants (case_type_id) are cached here
+    \Civi::cache('metadata')->clear();
     return $name;
   }
 
