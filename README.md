@@ -87,8 +87,9 @@ Params:
 
 The action changes the case client and moves the old client's activity contacts
 (source, target, assignee) on the case's activities to the new client, as well as
-the "Case Coordinator is" relationships of the case. It creates a `Reassigned
-Case` activity on the case. All changes are made in one transaction.
+the case manager relationships (the manager role of the case type). Other case
+roles stay with the old client. It creates a `Reassigned Case` activity on the
+case. All changes are made in one transaction.
 
 Result values example:
 ```php

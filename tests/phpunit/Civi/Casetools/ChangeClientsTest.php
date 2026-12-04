@@ -93,7 +93,7 @@ class ChangeClientsTest extends CasetoolsTestCase {
       'Activity contacts are updated in place'
     );
 
-    // only "Case Coordinator is" relationships move
+    // only relationships of the manager role ("Case Coordinator") move
     $relationships = \Civi\Api4\Relationship::get(FALSE)
       ->addWhere('id', 'IN', [$coordinatorId, $specialistId])
       ->execute()
@@ -116,6 +116,30 @@ class ChangeClientsTest extends CasetoolsTestCase {
     $this->assertEquals($this->sorted($oldClientActivityContactIds), $this->sorted($row['activity_contact']));
     $this->assertEquals($reassigned[0]['id'], $row['reassigned_case_activity']['id']);
     $this->assertEquals($this->caseId, $result['values']['id']);
+  }
+
+  /**
+   * Managers of case types with another manager role move too, so they can
+   * still be removed afterwards.
+   */
+  public function testCaseTypeManagerRole(): void {
+    $this->createCaseType('casetools_specialist', 'Benefits Specialist');
+    $caseId = $this->createCase($this->clientId, 'casetools_specialist');
+    $managerId = $this->createContact(['first_name' => 'Specialist']);
+    civicrm_api3('Case', 'create', ['id' => $caseId, 'new_case_manager_ids' => [$managerId]]);
+
+    civicrm_api3('Case', 'change_clients', ['id' => $caseId, 'client_id' => $this->newClientId]);
+
+    $relationship = \Civi\Api4\Relationship::get(FALSE)
+      ->addWhere('case_id', '=', $caseId)
+      ->addWhere('relationship_type_id:name', '=', 'Benefits Specialist is')
+      ->addWhere('contact_id_b', '=', $managerId)
+      ->execute()
+      ->single();
+    $this->assertEquals($this->newClientId, $relationship['contact_id_a']);
+
+    civicrm_api3('Case', 'create', ['id' => $caseId, 'new_case_manager_ids' => []]);
+    $this->assertEquals([], civicrm_api3('CaseTools', 'get_case_managers', ['case_id' => $caseId])['values']['manager_ids']);
   }
 
   /**

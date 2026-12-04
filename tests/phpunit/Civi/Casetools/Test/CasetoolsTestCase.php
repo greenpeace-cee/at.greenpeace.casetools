@@ -112,12 +112,13 @@ abstract class CasetoolsTestCase extends TestCase implements HeadlessInterface, 
   }
 
   /**
-   * Create a case type with "Case Coordinator" as the manager role
+   * Create a case type with the roles "Case Coordinator" and "Benefits
+   * Specialist", one of them as the manager role
    *
    * @param string $name
-   * @param bool $withManagerRole FALSE for a case type without a manager role
+   * @param string|null $managerRole NULL for a case type without a manager role
    */
-  protected function createCaseType(string $name = 'casetools_test', bool $withManagerRole = TRUE): string {
+  protected function createCaseType(string $name = 'casetools_test', ?string $managerRole = 'Case Coordinator'): string {
     $definition = [
       'activityTypes' => [
         ['name' => 'Open Case', 'max_instances' => 1],
@@ -128,10 +129,9 @@ abstract class CasetoolsTestCase extends TestCase implements HeadlessInterface, 
       ],
       'caseRoles' => [],
     ];
-    if ($withManagerRole) {
-      $definition['caseRoles'][] = ['name' => 'Case Coordinator', 'creator' => 1, 'manager' => 1];
+    foreach (['Case Coordinator', 'Benefits Specialist'] as $role) {
+      $definition['caseRoles'][] = ['name' => $role] + ($role === $managerRole ? ['creator' => 1, 'manager' => 1] : []);
     }
-    $definition['caseRoles'][] = ['name' => 'Benefits Specialist'];
     \Civi\Api4\CaseType::create(FALSE)
       ->addValue('name', $name)
       ->addValue('title', $name)

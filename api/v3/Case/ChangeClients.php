@@ -199,7 +199,8 @@ function change_clients_update_activity_contacts($activity_id, $current_client_i
 }
 
 /**
- * Move case coordinator relationship to new client
+ * Move the case manager relationships (of the case type's manager role) to
+ * the new client
  *
  * @param $case_id
  * @param $current_client_id
@@ -209,11 +210,16 @@ function change_clients_update_activity_contacts($activity_id, $current_client_i
  * @throws \CRM_Core_Exception
  */
 function change_clients_change_case_relationships($case_id, $current_client_id, $new_client_id): array {
+  $caseType = CRM_Case_BAO_Case::getCaseType($case_id, 'name');
+  $managerInfo = CRM_Casetools_Utils_Settings::getCaseManagerRelationshipTypeInfo($caseType);
+  if (empty($managerInfo)) {
+    return [];
+  }
   $result = \Civi\Api4\Relationship::update(FALSE)
     ->addWhere('case_id', '=', $case_id)
-    ->addWhere('contact_id_a', '=', $current_client_id)
-    ->addWhere('relationship_type_id:name', '=', 'Case Coordinator is')
-    ->addValue('contact_id_a', $new_client_id)
+    ->addWhere('relationship_type_id', '=', $managerInfo['manager_relationship_type_id'])
+    ->addWhere($managerInfo['client_column_name'], '=', $current_client_id)
+    ->addValue($managerInfo['client_column_name'], $new_client_id)
     ->execute()
     ->getArrayCopy();
   return array_column($result, 'id');

@@ -115,7 +115,7 @@ class CaseManagersTest extends CasetoolsTestCase {
   }
 
   public function testCaseTypeWithoutManagerRoleFails(): void {
-    $this->createCaseType('casetools_no_manager', FALSE);
+    $this->createCaseType('casetools_no_manager', NULL);
     $caseId = $this->createCase($this->clientId, 'casetools_no_manager');
     $this->expectException(\CRM_Core_Exception::class);
     $this->expectExceptionMessage('Cannot retrieve relationship type info for case manager');
