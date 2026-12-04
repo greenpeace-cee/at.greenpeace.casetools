@@ -1,0 +1,126 @@
+<?php
+
+namespace Civi\Casetools;
+
+use Civi\Casetools\Test\CasetoolsTestCase;
+
+/**
+ * API3 Case.change_clients
+ *
+ * @group headless
+ */
+class ChangeClientsTest extends CasetoolsTestCase {
+
+  /**
+   * @var int
+   */
+  private $newClientId;
+
+  protected function setUp(): void {
+    parent::setUp();
+    $this->setUpCase();
+    $this->newClientId = $this->createContact(['first_name' => 'New', 'last_name' => 'Client']);
+  }
+
+  public function testChangeClient(): void {
+    $oldClientId = $this->clientId;
+    $otherId = $this->createContact(['first_name' => 'Other']);
+    $meetingId = (int) civicrm_api3('Activity', 'create', [
+      'activity_type_id' => 'Meeting',
+      'case_id' => $this->caseId,
+      'source_contact_id' => $oldClientId,
+      'target_contact_id' => [$oldClientId, $otherId],
+      'assignee_contact_id' => [$oldClientId],
+    ])['id'];
+    $activityIds = \Civi\Api4\CaseActivity::get(FALSE)
+      ->addWhere('case_id', '=', $this->caseId)
+      ->execute()
+      ->column('activity_id');
+    $oldClientActivityContactIds = \Civi\Api4\ActivityContact::get(FALSE)
+      ->addWhere('activity_id', 'IN', $activityIds)
+      ->addWhere('contact_id', '=', $oldClientId)
+      ->execute()
+      ->column('id');
+    // created for the case creator
+    $coordinatorId = \Civi\Api4\Relationship::get(FALSE)
+      ->addWhere('case_id', '=', $this->caseId)
+      ->addWhere('relationship_type_id:name', '=', 'Case Coordinator is')
+      ->execute()
+      ->single()['id'];
+    $specialistId = \Civi\Api4\Relationship::create(FALSE)
+      ->addValue('case_id', $this->caseId)
+      ->addValue('relationship_type_id:name', 'Benefits Specialist is')
+      ->addValue('contact_id_a', $oldClientId)
+      ->addValue('contact_id_b', $otherId)
+      ->execute()
+      ->single()['id'];
+
+    $result = civicrm_api3('Case', 'change_clients', [
+      'id' => $this->caseId,
+      'client_id' => $this->newClientId,
+    ]);
+
+    $this->assertEquals([$this->newClientId], \Civi\Api4\CaseContact::get(FALSE)
+      ->addWhere('case_id', '=', $this->caseId)
+      ->execute()
+      ->column('contact_id'));
+
+    // every activity contact of the old client moves, others stay
+    $this->assertEquals([$this->newClientId], $this->getActivityContactIds($meetingId, 'Activity Source'));
+    $this->assertEquals($this->sorted([$this->newClientId, $otherId]), $this->getActivityContactIds($meetingId, 'Activity Targets'));
+    $this->assertEquals([$this->newClientId], $this->getActivityContactIds($meetingId, 'Activity Assignees'));
+    $this->assertEquals(
+      array_fill(0, count($oldClientActivityContactIds), $this->newClientId),
+      \Civi\Api4\ActivityContact::get(FALSE)
+        ->addWhere('id', 'IN', $oldClientActivityContactIds)
+        ->execute()
+        ->column('contact_id'),
+      'Activity contacts are updated in place'
+    );
+
+    // only "Case Coordinator is" relationships move
+    $relationships = \Civi\Api4\Relationship::get(FALSE)
+      ->addWhere('id', 'IN', [$coordinatorId, $specialistId])
+      ->execute()
+      ->indexBy('id')
+      ->column('contact_id_a');
+    $this->assertEquals([$coordinatorId => $this->newClientId, $specialistId => $oldClientId], $relationships);
+
+    $reassigned = $this->getCaseActivities($this->caseId, 'Reassigned Case');
+    $this->assertCount(1, $reassigned);
+    $this->assertEquals(
+      "Case {$this->caseId} reassigned client from contact id {$oldClientId} to contact id {$this->newClientId}.",
+      $reassigned[0]['subject']
+    );
+    $this->assertEquals([$this->userContactId], $this->getActivityContactIds($reassigned[0]['id'], 'Activity Source'));
+
+    // supportcase reads values.rows[0].activity_id
+    $row = $result['values']['rows'][0];
+    $this->assertEquals($this->sorted($activityIds), $this->sorted($row['activity_id']));
+    $this->assertEquals([$coordinatorId], $row['relationship']);
+    $this->assertEquals($this->sorted($oldClientActivityContactIds), $this->sorted($row['activity_contact']));
+    $this->assertEquals($reassigned[0]['id'], $row['reassigned_case_activity']['id']);
+    $this->assertEquals($this->caseId, $result['values']['id']);
+  }
+
+  /**
+   * Arrays are rejected, even with one element.
+   */
+  public function testArrayClientIdFails(): void {
+    $this->expectException(\CRM_Core_Exception::class);
+    $this->expectExceptionMessage('No multi-client cases implemented.');
+    civicrm_api3('Case', 'change_clients', [
+      'id' => $this->caseId,
+      'client_id' => [$this->newClientId],
+    ]);
+  }
+
+  public function testUnknownCaseFails(): void {
+    $this->expectException(\CRM_Core_Exception::class);
+    civicrm_api3('Case', 'change_clients', [
+      'id' => $this->getUnusedId('civicrm_case'),
+      'client_id' => $this->newClientId,
+    ]);
+  }
+
+}
