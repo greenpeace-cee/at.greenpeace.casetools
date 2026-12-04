@@ -76,12 +76,16 @@ class CaseTagsTest extends CasetoolsTestCase {
   }
 
   /**
-   * No activity without the flag, or if the tags don't change.
+   * No activity without the flag, or if the tags don't change: same tags in
+   * any order, or only adding tags the case already has.
    */
   public function testNoActivity(): void {
     $this->setTags(['Red', 'Green']);
     $this->setTags(['Red', 'Green'], ['track_tags_change' => 1]);
+    $this->setTags(['Green', 'Red'], ['track_tags_change' => 1]);
+    $this->setTags(['Green'], ['track_tags_change' => 1, 'is_only_add_tags' => 1]);
     $this->assertCount(0, $this->getCaseActivities($this->caseId, 'Change Case Tags'));
+    $this->assertEquals($this->ids(['Red', 'Green']), $this->getTagIds());
   }
 
   private function setTags(array $names, array $params = [], array $extraIds = []): void {

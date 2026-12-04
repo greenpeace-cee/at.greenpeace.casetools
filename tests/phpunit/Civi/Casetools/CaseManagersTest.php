@@ -78,12 +78,19 @@ class CaseManagersTest extends CasetoolsTestCase {
   }
 
   /**
-   * No activity without the flag, or if the managers don't change.
+   * No activity without the flag, or if the managers don't change (in any
+   * order).
    */
   public function testNoActivity(): void {
-    $this->setManagers(['Alice']);
-    $this->setManagers(['Alice'], ['track_managers_change' => 1]);
+    $this->setManagers(['Alice', 'Bob']);
+    $this->setManagers(['Alice', 'Bob'], ['track_managers_change' => 1]);
+    civicrm_api3('Case', 'create', [
+      'id' => $this->caseId,
+      'new_case_manager_ids' => array_reverse($this->ids(['Alice', 'Bob'])),
+      'track_managers_change' => 1,
+    ]);
     $this->assertCount(0, $this->getCaseActivities($this->caseId, 'Reassigned Case'));
+    $this->assertEquals($this->ids(['Alice', 'Bob']), $this->getActiveManagerIds());
   }
 
   public function testUnknownManagerFails(): void {

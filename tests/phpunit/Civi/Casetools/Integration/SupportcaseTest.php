@@ -68,10 +68,13 @@ class SupportcaseTest extends CasetoolsTestCase {
     $existingTagId = $this->createCaseTag('casetools existing tag');
     civicrm_api3('Case', 'create', ['id' => $this->caseId, 'tags_ids' => [$existingTagId]]);
 
-    civicrm_api3('SupportcaseQuickAction', 'apply_no_sms', [
-      'case_id' => $this->caseId,
-      'contact_ids' => [$this->clientId],
-    ]);
+    // applying it again doesn't change anything
+    foreach ([1, 2] as $i) {
+      civicrm_api3('SupportcaseQuickAction', 'apply_no_sms', [
+        'case_id' => $this->caseId,
+        'contact_ids' => [$this->clientId],
+      ]);
+    }
 
     $noSmsTagId = \CRM_Supportcase_Utils_Tags::getTagId(\CRM_Supportcase_Install_Entity_Tag::DO_NOT_SMS);
     $this->assertEquals(

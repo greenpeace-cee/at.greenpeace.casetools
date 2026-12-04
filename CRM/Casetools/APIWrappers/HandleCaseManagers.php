@@ -37,7 +37,9 @@ class CRM_Casetools_APIWrappers_HandleCaseManagers implements API_Wrapper {
 
     $values = reset($result['values']);
     $caseManager = new CRM_Casetools_Utils_CaseManager($apiRequest['params']['id']);
-    if ($caseManager->getCaseManagerContactIds() == $apiRequest['params']['new_case_manager_ids']) {
+    $currentIds = $caseManager->getCaseManagerContactIds();
+    $newIds = $apiRequest['params']['new_case_manager_ids'];
+    if (!array_diff($currentIds, $newIds) && !array_diff($newIds, $currentIds)) {
       return $result;
     }
     

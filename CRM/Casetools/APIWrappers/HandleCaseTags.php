@@ -42,19 +42,27 @@ class CRM_Casetools_APIWrappers_HandleCaseTags implements API_Wrapper {
     $tagEntityTable = 'civicrm_case';
     $isOnlyAddTags = false;
 
-    $tagsBeforeUpdate = CRM_Casetools_Utils_Tag::getTags($caseId, $tagEntityTable);
-    if (CRM_Casetools_Utils_Tag::getTagsIds($caseId, $tagEntityTable) == $apiRequest['params']['tags_ids']) {
-      return $result;
-    }
-
     if (isset($apiRequest['params']['is_only_add_tags'])) {
       $isOnlyAddTags = (bool) $apiRequest['params']['is_only_add_tags'];
     }
 
-    CRM_Casetools_Utils_Tag::setTagIdsToEntity($caseId, $apiRequest['params']['tags_ids'], $tagEntityTable, $isOnlyAddTags);
+    $currentIds = CRM_Casetools_Utils_Tag::getTagsIds($caseId, $tagEntityTable);
+    $newIds = $apiRequest['params']['tags_ids'];
+    $isAddingTags = (bool) array_diff($newIds, $currentIds);
+    $isRemovingTags = !$isOnlyAddTags && array_diff($currentIds, $newIds);
+    if (!$isAddingTags && !$isRemovingTags) {
+      return $result;
+    }
+
+    $tagsBeforeUpdate = CRM_Casetools_Utils_Tag::getTags($caseId, $tagEntityTable);
+    CRM_Casetools_Utils_Tag::setTagIdsToEntity($caseId, $newIds, $tagEntityTable, $isOnlyAddTags);
     $tagsAfterUpdate = CRM_Casetools_Utils_Tag::getTags($caseId, $tagEntityTable);
 
-    if (!empty($apiRequest['params']['track_tags_change']))  {
+    // unknown tags in tags_ids are ignored, so the tags may not have changed
+    $idsAfter = CRM_Casetools_Utils_Tag::getTagsIds($caseId, $tagEntityTable);
+    $isChanged = array_diff($currentIds, $idsAfter) || array_diff($idsAfter, $currentIds);
+
+    if ($isChanged && !empty($apiRequest['params']['track_tags_change']))  {
         $activityParams = [];
         if (!empty($apiRequest['params']['tags_change_activity_params']) && is_array($apiRequest['params']['tags_change_activity_params'])) {
           $activityParams = $apiRequest['params']['tags_change_activity_params'];
