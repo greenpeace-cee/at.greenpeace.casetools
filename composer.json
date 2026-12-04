@@ -1,4 +1,7 @@
 {
   "name": "greenpeace-cee/casetools",
-  "type": "civicrm-ext"
+  "type": "civicrm-ext",
+  "require": {
+    "php": ">=8.5"
+  }
 }
