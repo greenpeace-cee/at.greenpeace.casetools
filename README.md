@@ -41,20 +41,22 @@ cv en casetools
 
 ## Case end date
 
-When a case's status changes between the "Opened" and "Closed" status groups
-(through the API or any other code that saves the case), Case Tools sets the
-end date to today when the case is closed and clears it when the case is
-reopened, unless `end_date` is passed. Core only sets the end date for the
-status "Closed" and never clears it (except in its "Change Case Status" form).
+When a case moves from an "Opened" status to a "Closed" status, Case Tools sets
+the end date to today. When it moves back, Case Tools clears the end date. This
+applies to every save of a case, not only through the API. If `end_date` is
+passed, Case Tools leaves it alone.
+
+Core only sets the end date for the status "Closed" and never clears it. Its
+"Change Case Status" form is the exception: it handles both.
 
 ## Core API Improvements
 
 #### The API3 `Case.create` action accepts additional parameters
 
-These parameters only apply to existing cases (`id` is required). The extra
-activity parameters are passed to API3 `Activity.create`. By default, the
-activities are filed on the case, with the case clients as targets and the
-logged-in user as source; without a logged-in user, pass `source_contact_id`.
+These parameters only apply to existing cases, so `id` is required. The
+activity parameters are passed to API3 `Activity.create`. The activities are
+filed on the case, with the case clients as targets and the logged-in user as
+source. Without a logged-in user, pass `source_contact_id`.
 
 ##### Params related to case managers:
 - `new_case_manager_ids` (array) - updates case managers. All case managers not in this param will be removed.
@@ -66,13 +68,12 @@ logged-in user as source; without a logged-in user, pass `source_contact_id`.
 - `status_change_activity` (array) - additional params for the activity created when `track_status_change` is set.
 ---
 ##### Params related to case tags:
-- `tags_ids` (array) - updates case tags. All case tags not in this param will be removed. Tags that aren't used for cases are not added (but kept if the case already has them and they are listed).
+- `tags_ids` (array) - updates case tags. All case tags not in this param will be removed. Tags that aren't used for cases are not added. If the case already has such a tag and it's listed, it stays.
 - `is_only_add_tags` (bool) - if it's set, it only adds the tags from `tags_ids` and doesn't remove other tags.
 - `track_tags_change` (bool) - if it's set and the tags change, it creates an activity (type `Change Case Tags`) with the tags before and after the change in its details.
 - `tags_change_activity_params` (array) - additional params for the activity created when `track_tags_change` is set.
 
-Managers and tags are compared as sets: the same IDs in a different order are
-no change.
+The same managers or tags in a different order don't count as a change.
 
 ---
 ### New APIs:
@@ -85,12 +86,16 @@ Params:
 - `id` (int, required) - Case id.
 - `client_id` (int, required) - The new client. Arrays are rejected.
 
-The action changes the case client and moves the old client's activity contacts
-(source, target, assignee) on the case's activities to the new client, as well as
-the case manager relationships (the manager role of the case type). Other case
-roles stay with the old client; for case types without a manager role, no
-relationships move. It creates a `Reassigned Case` activity on the
-case. All changes are made in one transaction.
+The action:
+- replaces the case client,
+- moves the old client's activity contacts (source, target and assignee) on the
+  case's activities to the new client,
+- moves the relationships of the case type's manager role to the new client
+  (other case roles stay with the old client, and nothing moves for case types
+  without a manager role),
+- creates a `Reassigned Case` activity on the case.
+
+If any step fails, nothing is changed.
 
 Result values example:
 ```php
@@ -167,8 +172,9 @@ Tests are headless PHPUnit tests and require a buildkit/civibuild environment:
 CIVICRM_UF=UnitTests phpunit9
 ```
 
-The tests don't install the extensions that use Case Tools. They send the
-parameters these extensions use instead (see the comments in the tests).
+The tests don't install the extensions that use Case Tools. Instead, they send
+the same parameters as these extensions. Comments in the tests say which
+extension sends what.
 
 The test database is reused between runs. After changing `info.xml`, force a
 reinstall once (e.g. temporarily use `->apply(TRUE)` in
