@@ -104,6 +104,44 @@ class ChangeClientsTest extends CasetoolsTestCase {
   }
 
   /**
+   * The new client already is on a case activity in the same role, e.g. as
+   * another recipient of an email.
+   */
+  public function testNewClientAlreadyOnActivity(): void {
+    $emailId = (int) civicrm_api3('Activity', 'create', [
+      'activity_type_id' => 'Email',
+      'case_id' => $this->caseId,
+      'source_contact_id' => $this->userContactId,
+      'target_contact_id' => [$this->clientId, $this->newClientId],
+    ])['id'];
+
+    civicrm_api3('Case', 'change_clients', [
+      'id' => $this->caseId,
+      'client_id' => $this->newClientId,
+    ]);
+
+    $this->assertEquals([$this->newClientId], $this->getActivityContactIds($emailId, 'Activity Targets'));
+    $this->assertCount(1, $this->getCaseActivities($this->caseId, 'Reassigned Case'));
+  }
+
+  public function testSameClientKeepsActivityContacts(): void {
+    $activityId = (int) civicrm_api3('Activity', 'create', [
+      'activity_type_id' => 'Meeting',
+      'case_id' => $this->caseId,
+      'source_contact_id' => $this->clientId,
+      'target_contact_id' => [$this->clientId],
+    ])['id'];
+
+    civicrm_api3('Case', 'change_clients', [
+      'id' => $this->caseId,
+      'client_id' => $this->clientId,
+    ]);
+
+    $this->assertEquals([$this->clientId], $this->getActivityContactIds($activityId, 'Activity Source'));
+    $this->assertEquals([$this->clientId], $this->getActivityContactIds($activityId, 'Activity Targets'));
+  }
+
+  /**
    * Arrays are rejected, even with one element.
    */
   public function testArrayClientIdFails(): void {
@@ -116,9 +154,11 @@ class ChangeClientsTest extends CasetoolsTestCase {
   }
 
   public function testUnknownCaseFails(): void {
+    $caseId = $this->getUnusedId('civicrm_case');
     $this->expectException(\CRM_Core_Exception::class);
+    $this->expectExceptionMessage("CaseContact change failed: Case {$caseId} has no client");
     civicrm_api3('Case', 'change_clients', [
-      'id' => $this->getUnusedId('civicrm_case'),
+      'id' => $caseId,
       'client_id' => $this->newClientId,
     ]);
   }

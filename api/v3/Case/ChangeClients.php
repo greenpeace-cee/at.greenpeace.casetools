@@ -52,13 +52,24 @@ function civicrm_api3_case_change_clients($params)
     'rows' => []
   ];
 
-  if (is_array($params['client_id'])) {
-    foreach ($params['client_id'] as $client_id) {
-      $return_values['rows'][] = change_clients_single_row($params['id'], (int) $client_id);
+  // API3 only wraps create/delete/submit actions in a transaction. Use a
+  // savepoint, so a failure doesn't roll back the caller's transaction.
+  $transaction = new CRM_Core_Transaction(TRUE);
+  try {
+    if (is_array($params['client_id'])) {
+      foreach ($params['client_id'] as $client_id) {
+        $return_values['rows'][] = change_clients_single_row($params['id'], (int) $client_id);
+      }
     }
-  } else {
-    $return_values['rows'][] = change_clients_single_row($params['id'], (int) $params['client_id']);
+    else {
+      $return_values['rows'][] = change_clients_single_row($params['id'], (int) $params['client_id']);
+    }
   }
+  catch (Throwable $e) {
+    $transaction->rollback()->commit();
+    throw $e;
+  }
+  $transaction->commit();
 
   return civicrm_api3_create_success($return_values, $params, 'Case', 'change_clients');
 }
@@ -80,6 +91,9 @@ function change_clients_single_row($case_id, $client_id) : array
   ];
   try {
     $case_contact = civicrm_api3('CaseContact', 'get', [ 'case_id' => $case_id ]);
+    if (empty($case_contact['values'])) {
+      throw new CRM_Core_Exception("Case {$case_id} has no client");
+    }
     $current_client_id = reset($case_contact['values'])['contact_id'];
     civicrm_api3('CaseContact', 'delete', [ 'id' => reset($case_contact['values'])['id'] ]);
     civicrm_api3('CaseContact', 'create', [
@@ -87,7 +101,7 @@ function change_clients_single_row($case_id, $client_id) : array
       'contact_id' => $client_id,
     ]);
   } catch (CiviCRM_API3_Exception $e) {
-    throw new API_Exception('CaseContact change failed: ', $e->getMessage());
+    throw new API_Exception('CaseContact change failed: ' . $e->getMessage());
   }
   $return_values['activity_id'] = change_clients_get_case_activities($case_id);
   try {
@@ -98,7 +112,7 @@ function change_clients_single_row($case_id, $client_id) : array
       );
     }
   } catch (CiviCRM_API3_Exception $e) {
-    throw new API_Exception('ActivityContact update failed: ', $e->getMessage());
+    throw new API_Exception('ActivityContact update failed: ' . $e->getMessage());
   }
   $return_values['relationship'] = change_clients_change_case_relationships($case_id, $current_client_id, $client_id);
   $return_values['reassigned_case_activity'] = change_clients_add_reassigned_activity($case_id, $current_client_id, $client_id);
@@ -130,6 +144,9 @@ function change_clients_get_case_activities($case_id): array
 /**
  * Update activity contact to new client
  *
+ * If the new client already has the same role on the activity, the old
+ * client's record is deleted instead.
+ *
  * @param $activity_id
  * @param $current_client_id
  * @param $new_client_id
@@ -143,9 +160,26 @@ function change_clients_update_activity_contacts($activity_id, $current_client_i
     'contact_id' => $current_client_id
   ]);
 
+  $new_client_activity_contact = civicrm_api3('ActivityContact', 'get', [
+    'activity_id' => $activity_id,
+    'contact_id' => $new_client_id,
+  ]);
+  $new_client_record_types = array_column($new_client_activity_contact['values'], 'id', 'record_type_id');
+
   $activity_contact_ids = [];
 
   foreach($activity_contact['values'] as $activity_contact) {
+    $existing_id = $new_client_record_types[$activity_contact['record_type_id']] ?? NULL;
+    if ($existing_id == $activity_contact['id']) {
+      // the new client is the old client
+      $activity_contact_ids[] = $existing_id;
+      continue;
+    }
+    if ($existing_id) {
+      civicrm_api3('ActivityContact', 'delete', ['id' => $activity_contact['id']]);
+      $activity_contact_ids[] = $existing_id;
+      continue;
+    }
     $activity_contact_ids[] = civicrm_api3('ActivityContact', 'create', [
       'id' => $activity_contact['id'],
       'activity_id' => $activity_id,
