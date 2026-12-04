@@ -11,37 +11,13 @@ use PHPUnit\Framework\TestCase;
 /**
  * Base class for headless casetools tests.
  *
- * All tests share one environment so the extension is installed only once per
- * run: CiviCase, casetools plus every optional extension listed in
- * OPTIONAL_EXTENSIONS that is present on disk.
- *
- * Tests for interactions with an optional extension call requireExtension(),
- * which skips the test when that extension is not installed.
+ * All tests share one environment with CiviCase and casetools. Consumers
+ * (mailutils, supportcase, gpapi) are not installed: tests send the parameters
+ * they use instead, so casetools' suite doesn't depend on their code.
  *
  * @group headless
  */
 abstract class CasetoolsTestCase extends TestCase implements HeadlessInterface, HookInterface, TransactionalInterface {
-
-  /**
-   * Extensions that use casetools. casetools does not depend on them.
-   *
-   * - mailutils: reopens support cases (track_status_change) and files
-   *   inbound emails on them
-   * - supportcase: case managers, tags, status changes and client changes
-   *   through the casetools Case.create parameters and APIs
-   */
-  public const OPTIONAL_EXTENSIONS = [
-    'mailutils',
-    'supportcase',
-  ];
-
-  /**
-   * Requirements of the optional extensions, which install() does not
-   * resolve: ckeditor4 is required by supportcase.
-   */
-  private const OPTIONAL_REQUIREMENTS = [
-    'supportcase' => ['ckeditor4'],
-  ];
 
   /**
    * @var \Civi\Casetools\Test\LogCapture|null
@@ -77,50 +53,11 @@ abstract class CasetoolsTestCase extends TestCase implements HeadlessInterface, 
   protected $caseId;
 
   public function setUpHeadless() {
-    $optional = self::getAvailableOptionalExtensions();
-    $requirements = [];
-    foreach ($optional as $key) {
-      $requirements = array_merge($requirements, self::OPTIONAL_REQUIREMENTS[$key] ?? []);
-    }
     return Test::headless()
       // install() does not resolve requirements from info.xml
-      ->install(array_merge(['civi_case'], $requirements))
+      ->install(['civi_case'])
       ->installMe(__DIR__)
-      ->install($optional)
       ->apply();
-  }
-
-  /**
-   * Optional extensions that are present in the extension directories.
-   *
-   * Set CASETOOLS_TEST_WITHOUT_OPTIONAL_EXTENSIONS=1 to test without them.
-   */
-  private static function getAvailableOptionalExtensions(): array {
-    if (getenv('CASETOOLS_TEST_WITHOUT_OPTIONAL_EXTENSIONS')) {
-      return [];
-    }
-    $container = \CRM_Extension_System::singleton()->getFullContainer();
-    $available = [];
-    foreach (self::OPTIONAL_EXTENSIONS as $key) {
-      try {
-        $container->getPath($key);
-        $available[] = $key;
-      }
-      catch (\CRM_Extension_Exception_MissingException $e) {
-        // not available, tests using it will be skipped
-      }
-    }
-    return $available;
-  }
-
-  /**
-   * Skip the current test unless the given extension is installed.
-   */
-  protected function requireExtension(string $key): void {
-    $status = \CRM_Extension_System::singleton()->getManager()->getStatus($key);
-    if ($status !== \CRM_Extension_Manager::STATUS_INSTALLED) {
-      $this->markTestSkipped("Requires extension {$key}, which is not available");
-    }
   }
 
   protected function setUp(): void {
@@ -182,12 +119,10 @@ abstract class CasetoolsTestCase extends TestCase implements HeadlessInterface, 
   /**
    * Create a case type, a client and an open case for them
    */
-  protected function setUpCase(string $caseType = 'casetools_test'): void {
-    if ($caseType === 'casetools_test') {
-      $this->createCaseType();
-    }
+  protected function setUpCase(): void {
+    $this->createCaseType();
     $this->clientId = $this->createContact(['first_name' => 'Case', 'last_name' => 'Client']);
-    $this->caseId = $this->createCase($this->clientId, $caseType);
+    $this->caseId = $this->createCase($this->clientId);
   }
 
   protected function createContact(array $values = []): int {

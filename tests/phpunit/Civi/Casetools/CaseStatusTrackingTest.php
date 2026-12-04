@@ -34,6 +34,36 @@ class CaseStatusTrackingTest extends CasetoolsTestCase {
   }
 
   /**
+   * Status changes as consumers send them
+   *
+   * @dataProvider consumerCallProvider
+   */
+  public function testConsumerCalls(string $from, string $to, bool $toAsValue, $track, bool $idAsString, string $expectedSubject): void {
+    civicrm_api3('Case', 'create', ['id' => $this->caseId, 'status_id' => $from]);
+
+    civicrm_api3('Case', 'create', [
+      'id' => $idAsString ? (string) $this->caseId : $this->caseId,
+      'status_id' => $toAsValue ? (string) $this->getCaseStatusId($to) : $to,
+      'track_status_change' => $track,
+    ]);
+
+    $activities = $this->getCaseActivities($this->caseId, 'Change Case Status');
+    $this->assertCount(1, $activities);
+    $this->assertEquals($expectedSubject, $activities[0]['subject']);
+  }
+
+  public static function consumerCallProvider(): array {
+    return [
+      // Civi\Mailutils\Processor\SupportCase, on a reply to a closed case
+      'mailutils' => ['Closed', 'Open', FALSE, TRUE, FALSE, 'Case status changed from Resolved to Ongoing'],
+      // SupportcaseFastTask.change_status: case IDs from explode()
+      'supportcase fast task' => ['Open', 'Closed', FALSE, TRUE, TRUE, 'Case status changed from Ongoing to Resolved'],
+      // SupportcaseManageCase.update_case_info
+      'supportcase update_case_info' => ['Open', 'Urgent', TRUE, 1, FALSE, 'Case status changed from Ongoing to Urgent'],
+    ];
+  }
+
+  /**
    * gpapi (CRM_Gpapi_CaseHandler) reopens closed cases with these parameters
    * and expects the medium on the status change activity.
    */

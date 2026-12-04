@@ -84,6 +84,12 @@ class CaseTagsTest extends CasetoolsTestCase {
     $this->setTags(['Red', 'Green'], ['track_tags_change' => 1]);
     $this->setTags(['Green', 'Red'], ['track_tags_change' => 1]);
     $this->setTags(['Green'], ['track_tags_change' => 1, 'is_only_add_tags' => 1]);
+    // supportcase's UI sends strings
+    civicrm_api3('Case', 'create', [
+      'id' => $this->caseId,
+      'tags_ids' => array_map('strval', $this->ids(['Red', 'Green'])),
+      'track_tags_change' => 1,
+    ]);
     $this->assertCount(0, $this->getCaseActivities($this->caseId, 'Change Case Tags'));
     $this->assertEquals($this->ids(['Red', 'Green']), $this->getTagIds());
   }
