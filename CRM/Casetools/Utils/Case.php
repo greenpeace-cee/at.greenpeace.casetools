@@ -3,13 +3,6 @@
 class CRM_Casetools_Utils_Case {
 
   /**
-   * Cache for case statuses
-   *
-   * @var array|null
-   */
-  protected static $caseStatuses = NULL;
-
-  /**
    * Gets case statuses from database
    *
    * @return array
@@ -60,11 +53,11 @@ class CRM_Casetools_Utils_Case {
    * @return array
    */
   public static function getStatuses() {
-    if (!isset(self::$caseStatuses)) {
-      self::$caseStatuses = self::getStatusesFromDb();
+    if (!isset(\Civi::$statics[__CLASS__]['caseStatuses'])) {
+      \Civi::$statics[__CLASS__]['caseStatuses'] = self::getStatusesFromDb();
     }
 
-    return self::$caseStatuses;
+    return \Civi::$statics[__CLASS__]['caseStatuses'];
   }
 
   /**

@@ -62,14 +62,6 @@ abstract class CasetoolsTestCase extends TestCase implements HeadlessInterface, 
 
   protected function setUp(): void {
     parent::setUp();
-    // casetools caches case statuses and manager settings in static
-    // properties, which would leak option values and case types between tests
-    \Closure::bind(function () {
-      static::$caseStatuses = NULL;
-    }, NULL, \CRM_Casetools_Utils_Case::class)();
-    \Closure::bind(function () {
-      static::$caseManagerRelationshipTypeInfo = [];
-    }, NULL, \CRM_Casetools_Utils_Settings::class)();
     \CRM_Case_XMLProcessor::flushStaticCaches();
     // option values and case types created by earlier tests were rolled back,
     // but are still cached

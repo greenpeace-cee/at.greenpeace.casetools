@@ -3,13 +3,6 @@
 class CRM_Casetools_Utils_Settings {
 
   /**
-   * Cache for relationship type info which use for case managers
-   *
-   * @var array
-   */
-  private static $caseManagerRelationshipTypeInfo = [];
-
-  /**
    * Gets relationship type id which use for case managers
    * @param $caseType
    * @return array|null
@@ -18,12 +11,13 @@ class CRM_Casetools_Utils_Settings {
     if (empty($caseType)) {
       return NULL;
     }
+    $cache = &\Civi::$statics[__CLASS__]['caseManagerRelationshipTypeInfo'];
 
-    if (!array_key_exists($caseType, self::$caseManagerRelationshipTypeInfo)) {
+    if (!array_key_exists($caseType, $cache ?? [])) {
       $managerRoleData = (new CRM_Case_XMLProcessor_Process())->getCaseManagerRoleId($caseType);
       if (empty($managerRoleData)) {
-        self::$caseManagerRelationshipTypeInfo[$caseType] = NULL;
-        return self::$caseManagerRelationshipTypeInfo[$caseType];
+        $cache[$caseType] = NULL;
+        return $cache[$caseType];
       }
 
       $managerRelationshipDirection = substr($managerRoleData, -4);
@@ -54,15 +48,15 @@ class CRM_Casetools_Utils_Settings {
         ]);
       }
       catch (CRM_Core_Exception $e) {
-        self::$caseManagerRelationshipTypeInfo[$caseType] = NULL;
-        return self::$caseManagerRelationshipTypeInfo[$caseType];
+        $cache[$caseType] = NULL;
+        return $cache[$caseType];
       }
 
       $info['manager_relationship_type'] = $relationshipType;
-      self::$caseManagerRelationshipTypeInfo[$caseType] = $info;
+      $cache[$caseType] = $info;
     }
 
-    return self::$caseManagerRelationshipTypeInfo[$caseType];
+    return $cache[$caseType];
   }
 
 }
