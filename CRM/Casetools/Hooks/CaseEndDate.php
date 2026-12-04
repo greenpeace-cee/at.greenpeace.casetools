@@ -33,11 +33,7 @@ class CRM_Casetools_Hooks_CaseEndDate {
       return;
     }
 
-    try {
-      $currentStatusId = (string) civicrm_api3('Case', 'getvalue', ['return' => "status_id", 'id' => $id]);
-    } catch (CiviCRM_API3_Exception $e) {
-      $currentStatusId = null;
-    }
+    $currentStatusId = CRM_Casetools_Utils_Case::getCase($id)['status_id'] ?? NULL;
 
     $openedStatusesValues = CRM_Casetools_Utils_Case::getOpenedStatusesValues();
     $closedStatusesValues = CRM_Casetools_Utils_Case::getClosedStatusesValues();

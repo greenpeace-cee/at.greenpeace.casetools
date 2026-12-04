@@ -106,6 +106,16 @@ class CaseStatusTrackingTest extends CasetoolsTestCase {
     ];
   }
 
+  public function testTrashedCase(): void {
+    \CRM_Core_DAO::executeQuery('UPDATE civicrm_case SET is_deleted = 1 WHERE id = %1', [1 => [$this->caseId, 'Integer']]);
+    civicrm_api3('Case', 'create', [
+      'id' => $this->caseId,
+      'status_id' => 'Urgent',
+      'track_status_change' => TRUE,
+    ]);
+    $this->assertCount(1, $this->getCaseActivities($this->caseId, 'Change Case Status'));
+  }
+
   public function testUnknownCaseIsLogged(): void {
     $log = $this->captureLog();
     $missingId = $this->getUnusedId('civicrm_case');
@@ -120,7 +130,7 @@ class CaseStatusTrackingTest extends CasetoolsTestCase {
       // whether core rejects the unknown ID doesn't matter here
     }
     $this->assertContains(
-      "Could not determine case status for case {$missingId}: Expected one Case but found 0",
+      "Could not determine case status for case {$missingId}",
       $log->getMessages('warning')
     );
   }

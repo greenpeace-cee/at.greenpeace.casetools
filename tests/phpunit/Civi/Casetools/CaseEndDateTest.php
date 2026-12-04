@@ -53,6 +53,13 @@ class CaseEndDateTest extends CasetoolsTestCase {
     ];
   }
 
+  public function testTrashedCase(): void {
+    $this->setStatusInDb('casetools_resolved', self::OLD_END_DATE);
+    \CRM_Core_DAO::executeQuery('UPDATE civicrm_case SET is_deleted = 1 WHERE id = %1', [1 => [$this->caseId, 'Integer']]);
+    $this->saveStatus('api3', 'Open');
+    $this->assertNull($this->getEndDate());
+  }
+
   /**
    * An end date passed with the status wins.
    */

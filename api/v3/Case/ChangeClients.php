@@ -1,7 +1,9 @@
 <?php
 
 use Civi\Api4\Activity;
+use Civi\Api4\ActivityContact;
 use Civi\Api4\CaseActivity;
+use Civi\Api4\CaseContact;
 use CRM_Casetools_ExtensionUtil as E;
 
 /**
@@ -83,17 +85,24 @@ function change_clients_single_row($case_id, $client_id) : array
     'relationship' => [],
   ];
   try {
-    $case_contact = civicrm_api3('CaseContact', 'get', [ 'case_id' => $case_id ]);
-    if (empty($case_contact['values'])) {
+    $case_contact = CaseContact::get(FALSE)
+      ->addSelect('id', 'contact_id')
+      ->addWhere('case_id', '=', $case_id)
+      ->addOrderBy('id')
+      ->execute()
+      ->first();
+    if (!$case_contact) {
       throw new CRM_Core_Exception("Case {$case_id} has no client");
     }
-    $current_client_id = reset($case_contact['values'])['contact_id'];
-    civicrm_api3('CaseContact', 'delete', [ 'id' => reset($case_contact['values'])['id'] ]);
-    civicrm_api3('CaseContact', 'create', [
-      'case_id' => $case_id,
-      'contact_id' => $client_id,
-    ]);
-  } catch (CiviCRM_API3_Exception $e) {
+    $current_client_id = $case_contact['contact_id'];
+    CaseContact::delete(FALSE)
+      ->addWhere('id', '=', $case_contact['id'])
+      ->execute();
+    CaseContact::create(FALSE)
+      ->addValue('case_id', $case_id)
+      ->addValue('contact_id', $client_id)
+      ->execute();
+  } catch (CRM_Core_Exception $e) {
     throw new API_Exception('CaseContact change failed: ' . $e->getMessage());
   }
   $return_values['activity_id'] = change_clients_get_case_activities($case_id);
@@ -148,20 +157,23 @@ function change_clients_get_case_activities($case_id): array
  */
 function change_clients_update_activity_contacts($activity_id, $current_client_id, $new_client_id): array
 {
-  $activity_contact = civicrm_api3('ActivityContact', 'get', [
-    'activity_id' => $activity_id,
-    'contact_id' => $current_client_id
-  ]);
+  $activity_contacts = ActivityContact::get(FALSE)
+    ->addSelect('id', 'record_type_id')
+    ->addWhere('activity_id', '=', $activity_id)
+    ->addWhere('contact_id', '=', $current_client_id)
+    ->execute();
 
-  $new_client_activity_contact = civicrm_api3('ActivityContact', 'get', [
-    'activity_id' => $activity_id,
-    'contact_id' => $new_client_id,
-  ]);
-  $new_client_record_types = array_column($new_client_activity_contact['values'], 'id', 'record_type_id');
+  $new_client_record_types = ActivityContact::get(FALSE)
+    ->addSelect('id', 'record_type_id')
+    ->addWhere('activity_id', '=', $activity_id)
+    ->addWhere('contact_id', '=', $new_client_id)
+    ->execute()
+    ->indexBy('record_type_id')
+    ->column('id');
 
   $activity_contact_ids = [];
 
-  foreach($activity_contact['values'] as $activity_contact) {
+  foreach ($activity_contacts as $activity_contact) {
     $existing_id = $new_client_record_types[$activity_contact['record_type_id']] ?? NULL;
     if ($existing_id == $activity_contact['id']) {
       // the new client is the old client
@@ -169,15 +181,17 @@ function change_clients_update_activity_contacts($activity_id, $current_client_i
       continue;
     }
     if ($existing_id) {
-      civicrm_api3('ActivityContact', 'delete', ['id' => $activity_contact['id']]);
+      ActivityContact::delete(FALSE)
+        ->addWhere('id', '=', $activity_contact['id'])
+        ->execute();
       $activity_contact_ids[] = $existing_id;
       continue;
     }
-    $activity_contact_ids[] = civicrm_api3('ActivityContact', 'create', [
-      'id' => $activity_contact['id'],
-      'activity_id' => $activity_id,
-      'contact_id' => $new_client_id,
-    ])['id'];
+    ActivityContact::update(FALSE)
+      ->addWhere('id', '=', $activity_contact['id'])
+      ->addValue('contact_id', $new_client_id)
+      ->execute();
+    $activity_contact_ids[] = $activity_contact['id'];
   }
 
   return $activity_contact_ids;

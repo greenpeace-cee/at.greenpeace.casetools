@@ -118,15 +118,7 @@ class CRM_Casetools_APIWrappers_HandleCaseTags implements API_Wrapper {
       'details' => $details,
     ];
 
-    try {
-      $params['target_id'] = civicrm_api3('Case', 'get', [
-        'sequential' => TRUE,
-        'return'     => 'contact_id',
-        'id'         => $caseId,
-      ])['values'][0]['contact_id'];
-    } catch (CiviCRM_API3_Exception $e) {
-      Civi::log()->warning("Could not determine case client for case {$caseId}: {$e->getMessage()}");
-    }
+    $params['target_id'] = CRM_Casetools_Utils_Case::getClientIds($caseId);
     $params = array_merge($params, $activityParams);
     civicrm_api3('Activity', 'create', $params);
   }

@@ -22,14 +22,13 @@ class CRM_Casetools_APIWrappers_CaseStatus implements API_Wrapper {
     if (!$this->shouldRun($apiRequest)) {
       return $apiRequest;
     }
-    try {
-      $apiRequest['params']['original_status_id'] = civicrm_api3('Case', 'getvalue', [
-        'return' => 'status_id',
-        'id'     => $apiRequest['params']['id'],
-      ]);
-    } catch (CiviCRM_API3_Exception $e) {
-      Civi::log()->warning("Could not determine case status for case {$apiRequest['params']['id']}: {$e->getMessage()}");
-      // don't act on this API call, too much weirdness
+    $case = CRM_Casetools_Utils_Case::getCase($apiRequest['params']['id']);
+    if ($case) {
+      $apiRequest['params']['original_status_id'] = $case['status_id'];
+    }
+    else {
+      // don't act on this API call
+      Civi::log()->warning("Could not determine case status for case {$apiRequest['params']['id']}");
     }
     return $apiRequest;
   }
@@ -93,15 +92,7 @@ class CRM_Casetools_APIWrappers_CaseStatus implements API_Wrapper {
       )
     ];
 
-    try {
-      $params['target_id'] = civicrm_api3('Case', 'get', [
-        'sequential' => TRUE,
-        'return'     => 'contact_id',
-        'id'         => $caseId,
-      ])['values'][0]['contact_id'];
-    } catch (CiviCRM_API3_Exception $e) {
-      Civi::log()->warning("Could not determine case client for case {$caseId}: {$e->getMessage()}");
-    }
+    $params['target_id'] = CRM_Casetools_Utils_Case::getClientIds($caseId);
     $params = array_merge($params, $activityParams);
     civicrm_api3('Activity', 'create', $params);
   }

@@ -32,20 +32,14 @@ class CRM_Casetools_Utils_CaseManager {
       throw new api_Exception('Case id is empty.', 'case_does_not_exist');
     }
 
-    try {
-      $case = civicrm_api3('Case', 'getsingle', [
-        'id' => $caseId,
-      ]);
-    } catch (CiviCRM_API3_Exception $e) {
+    if (!CRM_Casetools_Utils_Case::getCase($caseId)) {
       throw new api_Exception('Case does not exist.', 'case_does_not_exist');
     }
     $this->caseId = $caseId;
 
-    //TODO handle when client is multiple (now it gets first client id)
-    $clientContactId = '';
-    foreach ($case['client_id'] as $clientId) {
-      $clientContactId = $clientId;
-    }
+    //TODO handle when client is multiple (now it gets the last client id)
+    $clientIds = CRM_Casetools_Utils_Case::getClientIds($caseId);
+    $clientContactId = end($clientIds);
     if (empty($clientContactId)) {
       throw new api_Exception('Cannot retrieve case client id.', 'cannot_retrieve_case_client_id');
     }
@@ -141,11 +135,12 @@ class CRM_Casetools_Utils_CaseManager {
     }
 
     foreach ($newManagerIds as $managerContactId) {
-      try {
-        civicrm_api3('Contact', 'getsingle', [
-          'id' => $managerContactId,
-        ]);
-      } catch (CiviCRM_API3_Exception $e) {
+      $exists = \Civi\Api4\Contact::get(FALSE)
+        ->addSelect('id')
+        ->addWhere('id', '=', $managerContactId)
+        ->execute()
+        ->count();
+      if (!$exists) {
         throw new api_Exception('Manager contact(id = ' . $managerContactId . ') does not exist', 'manager_contact_id_does_not_exist');
       }
     }
@@ -160,21 +155,16 @@ class CRM_Casetools_Utils_CaseManager {
   private function setManager($newManagerContactId, $clientContactId) {
     $relationship = self::findRelationship($newManagerContactId, $clientContactId);
 
-    $relationshipParams = [];
     if (empty($relationship)) {
-      $relationshipParams = [
-        'relationship_type_id' => $this->relationshipTypeInfo['manager_relationship_type_id'],
-        'case_id' => $this->caseId,
-        $this->relationshipTypeInfo['manager_column_name'] => $newManagerContactId,
-        $this->relationshipTypeInfo['client_column_name'] => $clientContactId,
-      ];
-    } elseif(!empty($relationship['id']) && $relationship['is_active'] == 0) {
-      $relationshipParams['id'] = $relationship['id'];
-      $relationshipParams['is_active'] = 1;
+      \Civi\Api4\Relationship::create(FALSE)
+        ->addValue('relationship_type_id', $this->relationshipTypeInfo['manager_relationship_type_id'])
+        ->addValue('case_id', $this->caseId)
+        ->addValue($this->relationshipTypeInfo['manager_column_name'], $newManagerContactId)
+        ->addValue($this->relationshipTypeInfo['client_column_name'], $clientContactId)
+        ->execute();
     }
-
-    if (empty(!$relationshipParams)) {
-      civicrm_api3('Relationship', 'create', $relationshipParams);
+    elseif (!$relationship['is_active']) {
+      $this->setRelationshipActive($relationship['id'], TRUE);
     }
   }
 
@@ -186,12 +176,16 @@ class CRM_Casetools_Utils_CaseManager {
    */
   private function unsetManager($managerContactId, $clientContactId) {
     $relationship = self::findRelationship($managerContactId, $clientContactId);
-    if (!empty($relationship['id']) && $relationship['is_active'] == 1) {
-      civicrm_api3('Relationship', 'create', [
-        'id' => $relationship['id'],
-        'is_active' => 0
-      ]);
+    if (!empty($relationship['id']) && $relationship['is_active']) {
+      $this->setRelationshipActive($relationship['id'], FALSE);
     }
+  }
+
+  private function setRelationshipActive(int $relationshipId, bool $isActive): void {
+    \Civi\Api4\Relationship::update(FALSE)
+      ->addWhere('id', '=', $relationshipId)
+      ->addValue('is_active', $isActive)
+      ->execute();
   }
 
   /**
@@ -203,18 +197,14 @@ class CRM_Casetools_Utils_CaseManager {
    * @return array
    */
   private function findRelationship($managerContactId, $clientContactId) {
-    try {
-      $relationship = civicrm_api3('Relationship', 'getsingle', [
-        $this->relationshipTypeInfo['manager_column_name'] => $managerContactId,
-        $this->relationshipTypeInfo['client_column_name'] => $clientContactId,
-        'relationship_type_id' => $this->relationshipTypeInfo['manager_relationship_type_id'],
-        'case_id' => $this->caseId,
-      ]);
-    } catch (CiviCRM_API3_Exception $e) {
-      return [];
-    }
-
-    return $relationship;
+    return \Civi\Api4\Relationship::get(FALSE)
+      ->addSelect('id', 'is_active')
+      ->addWhere($this->relationshipTypeInfo['manager_column_name'], '=', $managerContactId)
+      ->addWhere($this->relationshipTypeInfo['client_column_name'], '=', $clientContactId)
+      ->addWhere('relationship_type_id', '=', $this->relationshipTypeInfo['manager_relationship_type_id'])
+      ->addWhere('case_id', '=', $this->caseId)
+      ->execute()
+      ->first() ?? [];
   }
 
 }

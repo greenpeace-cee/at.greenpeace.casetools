@@ -90,16 +90,12 @@ class CRM_Casetools_Utils_Tag {
       return false;
     }
 
-    try {
-      $tag = civicrm_api3('Tag', 'getsingle', [
-        'used_for' => $entityTableName,
-        'id' => $entityTagId,
-      ]);
-    } catch (CiviCRM_API3_Exception $e) {
-      return false;
-    }
-
-    return !empty($tag['id']);
+    return (bool) \Civi\Api4\Tag::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('id', '=', $entityTagId)
+      ->addWhere('used_for', 'CONTAINS', $entityTableName)
+      ->execute()
+      ->count();
   }
 
   /**
