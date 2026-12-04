@@ -1,13 +1,19 @@
 # Case Tools
 
-Case Tools adds some behind-the-scenes improvements to CiviCase.
+[![Run unit tests](https://github.com/greenpeace-cee/at.greenpeace.casetools/actions/workflows/unit-tests.yml/badge.svg)](https://github.com/greenpeace-cee/at.greenpeace.casetools/actions/workflows/unit-tests.yml)
+
+Case Tools adds some behind-the-scenes improvements to CiviCase. It is used by
+[mailutils](https://github.com/greenpeace-cee/mailutils) and
+[supportcase](https://github.com/greenpeace-cee/supportcase).
 
 The extension is licensed under [AGPL-3.0](LICENSE.txt).
 
 ## Requirements
 
-* PHP v5.6+
-* CiviCRM 5.7+
+* PHP 8.5+
+* CiviCRM 6.21+ with CiviCase enabled
+
+For older CiviCRM versions, use the `0.1` branch.
 
 ## Installation (Web UI)
 
@@ -33,27 +39,71 @@ git clone https://github.com/greenpeace-cee/at.greenpeace.casetools.git
 cv en casetools
 ```
 
+## Case end date
+
+When a case's status changes between the "Opened" and "Closed" status groups
+(through the API or any other code that saves the case), Case Tools sets the
+end date to today when the case is closed and clears it when the case is
+reopened, unless `end_date` is passed. Core only sets the end date for the
+status "Closed" and never clears it (except in its "Change Case Status" form).
+
 ## Core API Improvements
 
-#### The `Case.create` API was changed to accept parameters:
+#### The API3 `Case.create` action accepts additional parameters
+
+These parameters only apply to existing cases (`id` is required). The extra
+activity parameters are passed to API3 `Activity.create`. By default, the
+activities are filed on the case, with the case clients as targets.
 
 ##### Params related to case managers:
-- `new_case_manager_ids`(array) - updates case managers. All case managers not in this param will be removed.
-- `track_managers_change`(bool) - if it checked, it creates new activity(type=`Reassigned Case`) where in details you can see which case managers was before and after.
-- `managers_change_activity_params`(array) - allows to add extra params to activity which will created when `track_managers_change` param is checked. List of available params you can see in `Case.create` API.
+- `new_case_manager_ids` (array) - updates case managers. All case managers not in this param will be removed.
+- `track_managers_change` (bool) - if it's set, it creates an activity (type `Reassigned Case`) with the case managers before and after the change in its details.
+- `managers_change_activity_params` (array) - additional params for the activity created when `track_managers_change` is set.
 ---
 ##### Params related to case status:
-- `track_status_change`(bool) - if it checked, it creates new activity(type=`Change Case Status`) where in subject you can see which status was before and after.
-- `status_change_activity`(array) - allows to add extra params to activity which will created when `track_status_change` param is checked. List of available params you can see in `Case.create` API.
+- `track_status_change` (bool) - if it's set and the status changes, it creates an activity (type `Change Case Status`) with the status before and after the change in its subject.
+- `status_change_activity` (array) - additional params for the activity created when `track_status_change` is set.
 ---
 ##### Params related to case tags:
-- `tags_ids`(array) - updates case tags. All case tags not in this param will be removed.
-- `is_only_add_tags`(bool) - if it checked, it only add new tags from `tags_ids` param and will not remove tags not in `tags_ids` param.
-- `track_tags_change`(bool) - if it checked, it creates new activity(type=`Change Case Tags`) where in details you can see which tags was before and after.
-- `tags_change_activity_params`(array) - allows to add extra params to activity which will created when `track_tags_change` param is checked. List of available params you can see in `Case.create` API.
+- `tags_ids` (array) - updates case tags. All case tags not in this param will be removed. Tags that aren't used for cases are ignored.
+- `is_only_add_tags` (bool) - if it's set, it only adds the tags from `tags_ids` and doesn't remove other tags.
+- `track_tags_change` (bool) - if it's set and the tags change, it creates an activity (type `Change Case Tags`) with the tags before and after the change in its details.
+- `tags_change_activity_params` (array) - additional params for the activity created when `track_tags_change` is set.
+
+Managers and tags are compared as sets: the same IDs in a different order are
+no change.
 ---
 ### New APIs:
 
+#### `Case.change_clients`
+
+Replaces the client of a case. Cases with several clients are not supported.
+
+Params:
+- `id` (int, required) - Case id.
+- `client_id` (int, required) - The new client. Arrays are rejected.
+
+The action changes the case client and moves the old client's activity contacts
+(source, target, assignee) on the case's activities to the new client, as well as
+the "Case Coordinator is" relationships of the case. It creates a `Reassigned
+Case` activity on the case. All changes are made in one transaction.
+
+Results example:
+```php
+[
+  'id' => 12,
+  'client_id' => 34,
+  'rows' => [
+    [
+      'activity_id' => [56, 57],           // activities of the case
+      'activity_contact' => [78, 79],      // activity contacts now held by the new client
+      'relationship' => [90],              // moved relationships
+      'reassigned_case_activity' => [...], // the "Reassigned Case" activity
+    ],
+  ],
+]
+```
+---
 #### `CaseTools.get_case_managers`
 
 This API returns list of case manager ids.
@@ -68,9 +118,10 @@ Results example:
 ]
 ```
 ---
-#### `CaseTools.get_manager_settings`
+#### `CaseTools.get_manager_settings` (deprecated)
 
-This API returns case manager settings.
+Deprecated and unused, will be removed. Returns the case manager relationship
+type settings of a case's case type.
 
 Available params:
 - `case_id`(int)(required) - Case id.
@@ -100,7 +151,21 @@ Results example:
 ]
 ```
 ---
-#### `Activity.fileoncase`
-The `Activity.fileoncase` API allows filing activities on cases.
+#### `Activity.fileoncase` (deprecated)
 
-## Known Issues
+Files an activity on a case. Deprecated, use API4 `CaseActivity.create` instead.
+
+## Development
+
+Tests are headless PHPUnit tests and require a buildkit/civibuild environment:
+
+```bash
+CIVICRM_UF=UnitTests phpunit9
+```
+
+The tests don't install the extensions that use Case Tools. They send the
+parameters these extensions use instead (see the comments in the tests).
+
+The test database is reused between runs. After changing `info.xml`, force a
+reinstall once (e.g. temporarily use `->apply(TRUE)` in
+`CasetoolsTestCase::setUpHeadless()`).
