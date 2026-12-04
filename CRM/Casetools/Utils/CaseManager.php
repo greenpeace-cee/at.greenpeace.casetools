@@ -52,7 +52,7 @@ class CRM_Casetools_Utils_CaseManager {
     $this->clientId = $clientContactId;
 
     $caseType = CRM_Case_BAO_Case::getCaseType($this->caseId, 'name');
-    if (empty($clientContactId)) {
+    if (empty($caseType)) {
       throw new api_Exception('Cannot retrieve case type.', 'cannot_retrieve_case_type');
     }
 
