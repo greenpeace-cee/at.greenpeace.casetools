@@ -103,28 +103,6 @@ class CRM_Casetools_Utils_Tag {
   }
 
   /**
-   * Get tag id by name
-   *
-   * @param $tagName
-   * @return bool
-   */
-  public static function getTagId($tagName) {
-    if (empty($tagName)) {
-      return false;
-    }
-
-    try {
-      $tag = civicrm_api3('Tag', 'getsingle', [
-        'name' => $tagName,
-      ]);
-    } catch (CiviCRM_API3_Exception $e) {
-      return false;
-    }
-
-    return (int) $tag['id'];
-  }
-
-  /**
    * Remove all tags related to the entity
    *
    * @param $entityId
@@ -156,11 +134,11 @@ class CRM_Casetools_Utils_Tag {
       self::deleteAllTagsRelatedToEntity($entityId, $entityTableName);
     }
 
-    $currentTagsIds = self::getTagsIds($entityId, $entityTableName);
     $entityIds = [$entityId];
 
+    // addEntitiesToTag() skips tags the entity already has
     foreach ($newTagsIds as $tagId) {
-      if (self::isTagExist($tagId, $entityTableName) && !in_array($entityIds, $currentTagsIds)) {
+      if (self::isTagExist($tagId, $entityTableName)) {
         CRM_Core_BAO_EntityTag::addEntitiesToTag($entityIds, $tagId, $entityTableName, FALSE);
       }
     }

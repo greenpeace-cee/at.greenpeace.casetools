@@ -56,14 +56,7 @@ function civicrm_api3_case_change_clients($params)
   // savepoint, so a failure doesn't roll back the caller's transaction.
   $transaction = new CRM_Core_Transaction(TRUE);
   try {
-    if (is_array($params['client_id'])) {
-      foreach ($params['client_id'] as $client_id) {
-        $return_values['rows'][] = change_clients_single_row($params['id'], (int) $client_id);
-      }
-    }
-    else {
-      $return_values['rows'][] = change_clients_single_row($params['id'], (int) $params['client_id']);
-    }
+    $return_values['rows'][] = change_clients_single_row($params['id'], (int) $params['client_id']);
   }
   catch (Throwable $e) {
     $transaction->rollback()->commit();
