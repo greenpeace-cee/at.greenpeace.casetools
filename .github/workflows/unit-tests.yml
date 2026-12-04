@@ -1,0 +1,33 @@
+name: "Run unit tests"
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+jobs:
+  # All tests, with the extensions that use casetools (at the versions running
+  # in production).
+  tests:
+    uses: greenpeace-cee/civi-ci/.github/workflows/tests.yml@main
+    with:
+      civicrm: '["5.69"]'
+      php: '["7.4"]'
+      build-type: '["drupal-clean"]'
+      dependencies: |
+        https://github.com/greenpeace-cee/mailutils.git 1.4
+        https://github.com/greenpeace-cee/supportcase.git 1.1
+      test-script: |
+        CIVICRM_UF=UnitTests phpunit9 --log-junit "$JUNIT_DIR/phpunit.xml"
+
+  # casetools alone: integration tests are skipped, everything else must
+  # still pass.
+  tests-minimal:
+    uses: greenpeace-cee/civi-ci/.github/workflows/tests.yml@main
+    with:
+      civicrm: '["5.69"]'
+      php: '["7.4"]'
+      build-type: '["drupal-clean"]'
+      test-script: |
+        CIVICRM_UF=UnitTests phpunit9 --log-junit "$JUNIT_DIR/phpunit.xml"
