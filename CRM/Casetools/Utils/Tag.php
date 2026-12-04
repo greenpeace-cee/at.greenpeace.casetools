@@ -99,22 +99,21 @@ class CRM_Casetools_Utils_Tag {
   }
 
   /**
-   * Remove all tags related to the entity
+   * Remove tags from the entity
    *
-   * @param $entityId
-   * @param $entityTableName
+   * @param int $entityId
+   * @param string $entityTableName
+   * @param array $tagIds
    */
-  public static function deleteAllTagsRelatedToEntity($entityId, $entityTableName) {
-    if (empty($entityId) || empty($entityTableName)) {
+  public static function removeTags($entityId, $entityTableName, array $tagIds) {
+    if (empty($tagIds)) {
       return;
     }
-
-    $tagParams = [
-      'entity_table' => $entityTableName,
-      'entity_id' => $entityId,
-    ];
-
-    CRM_Core_BAO_EntityTag::del($tagParams);
+    \Civi\Api4\EntityTag::delete(FALSE)
+      ->addWhere('entity_table', '=', $entityTableName)
+      ->addWhere('entity_id', '=', $entityId)
+      ->addWhere('tag_id', 'IN', $tagIds)
+      ->execute();
   }
 
   /**
@@ -127,7 +126,8 @@ class CRM_Casetools_Utils_Tag {
    */
   public static function setTagIdsToEntity($entityId, $newTagsIds, $entityTableName, $isOnlyAddTags = FALSE) {
     if (!$isOnlyAddTags) {
-      self::deleteAllTagsRelatedToEntity($entityId, $entityTableName);
+      $removedTagIds = array_diff(self::getTagsIds($entityId, $entityTableName), $newTagsIds);
+      self::removeTags($entityId, $entityTableName, $removedTagIds);
     }
 
     $entityIds = [$entityId];

@@ -30,6 +30,10 @@ class CaseTagsTest extends CasetoolsTestCase {
   public function testReplaceTags(): void {
     $this->setTags(['Red', 'Green']);
     $this->assertEquals($this->ids(['Red', 'Green']), $this->getTagIds());
+    $redEntityTagId = $this->getEntityTagId('Red');
+    $this->setTags(['Red', 'Blue']);
+    $this->assertEquals($this->ids(['Red', 'Blue']), $this->getTagIds());
+    $this->assertEquals($redEntityTagId, $this->getEntityTagId('Red'), 'Kept tags are not removed and re-added');
     $this->setTags(['Blue']);
     $this->assertEquals($this->ids(['Blue']), $this->getTagIds());
     $this->setTags([]);
@@ -109,6 +113,15 @@ class CaseTagsTest extends CasetoolsTestCase {
       return $this->tagIds[$name];
     }, $names);
     return $this->sorted($ids);
+  }
+
+  private function getEntityTagId(string $name): int {
+    return \Civi\Api4\EntityTag::get(FALSE)
+      ->addWhere('entity_table', '=', 'civicrm_case')
+      ->addWhere('entity_id', '=', $this->caseId)
+      ->addWhere('tag_id', '=', $this->tagIds[$name])
+      ->execute()
+      ->single()['id'];
   }
 
   private function getTagIds(): array {
