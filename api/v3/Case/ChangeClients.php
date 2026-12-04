@@ -40,12 +40,12 @@ function _civicrm_api3_case_change_clients_spec(&$spec) {
  *
  * @see civicrm_api3_create_success
  *
- * @throws API_Exception
+ * @throws CRM_Core_Exception
  */
 function civicrm_api3_case_change_clients($params)
 {
   if (is_array($params['client_id'])) {
-    throw new api_Exception('No multi-client cases implemented.', 'no_multi_client');
+    throw new CRM_Core_Exception('No multi-client cases implemented.', 'no_multi_client');
   }
 
   $return_values = [
@@ -75,7 +75,7 @@ function civicrm_api3_case_change_clients($params)
  * @param $case_id
  * @param $client_id
  * @return bool
- * @throws API_Exception
+ * @throws CRM_Core_Exception
  */
 function change_clients_single_row($case_id, $client_id) : array
 {
@@ -103,7 +103,7 @@ function change_clients_single_row($case_id, $client_id) : array
       ->addValue('contact_id', $client_id)
       ->execute();
   } catch (CRM_Core_Exception $e) {
-    throw new API_Exception('CaseContact change failed: ' . $e->getMessage());
+    throw new CRM_Core_Exception('CaseContact change failed: ' . $e->getMessage());
   }
   $return_values['activity_id'] = change_clients_get_case_activities($case_id);
   try {
@@ -113,8 +113,8 @@ function change_clients_single_row($case_id, $client_id) : array
         change_clients_update_activity_contacts($activity_id, $current_client_id, $client_id)
       );
     }
-  } catch (CiviCRM_API3_Exception $e) {
-    throw new API_Exception('ActivityContact update failed: ' . $e->getMessage());
+  } catch (CRM_Core_Exception $e) {
+    throw new CRM_Core_Exception('ActivityContact update failed: ' . $e->getMessage());
   }
   $return_values['relationship'] = change_clients_change_case_relationships($case_id, $current_client_id, $client_id);
   $return_values['reassigned_case_activity'] = change_clients_add_reassigned_activity($case_id, $current_client_id, $client_id);
@@ -153,7 +153,7 @@ function change_clients_get_case_activities($case_id): array
  * @param $current_client_id
  * @param $new_client_id
  * @return array
- * @throws CiviCRM_API3_Exception
+ * @throws CRM_Core_Exception
  */
 function change_clients_update_activity_contacts($activity_id, $current_client_id, $new_client_id): array
 {
@@ -205,7 +205,7 @@ function change_clients_update_activity_contacts($activity_id, $current_client_i
  * @param $new_client_id
  *
  * @return array
- * @throws \API_Exception
+ * @throws \CRM_Core_Exception
  * @throws \Civi\API\Exception\UnauthorizedException
  */
 function change_clients_change_case_relationships($case_id, $current_client_id, $new_client_id): array {

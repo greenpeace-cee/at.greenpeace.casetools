@@ -52,7 +52,7 @@ class CRM_Casetools_Utils_Settings {
             "is_active",
           ],
         ]);
-      } catch (CiviCRM_API3_Exception $e) {
+      } catch (CRM_Core_Exception $e) {
         self::$caseManagerRelationshipTypeInfo[$caseType] = NULL;
         return self::$caseManagerRelationshipTypeInfo[$caseType];
       }

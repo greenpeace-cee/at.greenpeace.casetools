@@ -79,7 +79,7 @@ class CRM_Casetools_APIWrappers_CaseStatus implements API_Wrapper {
    * @param int $newStatus
    * @param array $activityParams
    *
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   private function createStatusChangeActivity($caseId, $oldStatus, $newStatus, array $activityParams) {
     $params = [

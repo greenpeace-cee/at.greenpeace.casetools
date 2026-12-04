@@ -29,11 +29,11 @@ class CRM_Casetools_Utils_CaseManager {
    */
   public function __construct($caseId) {
     if (empty($caseId)) {
-      throw new api_Exception('Case id is empty.', 'case_does_not_exist');
+      throw new CRM_Core_Exception('Case id is empty.', 'case_does_not_exist');
     }
 
     if (!CRM_Casetools_Utils_Case::getCase($caseId)) {
-      throw new api_Exception('Case does not exist.', 'case_does_not_exist');
+      throw new CRM_Core_Exception('Case does not exist.', 'case_does_not_exist');
     }
     $this->caseId = $caseId;
 
@@ -41,18 +41,18 @@ class CRM_Casetools_Utils_CaseManager {
     $clientIds = CRM_Casetools_Utils_Case::getClientIds($caseId);
     $clientContactId = end($clientIds);
     if (empty($clientContactId)) {
-      throw new api_Exception('Cannot retrieve case client id.', 'cannot_retrieve_case_client_id');
+      throw new CRM_Core_Exception('Cannot retrieve case client id.', 'cannot_retrieve_case_client_id');
     }
     $this->clientId = $clientContactId;
 
     $caseType = CRM_Case_BAO_Case::getCaseType($this->caseId, 'name');
     if (empty($caseType)) {
-      throw new api_Exception('Cannot retrieve case type.', 'cannot_retrieve_case_type');
+      throw new CRM_Core_Exception('Cannot retrieve case type.', 'cannot_retrieve_case_type');
     }
 
     $this->relationshipTypeInfo = CRM_Casetools_Utils_Settings::getCaseManagerRelationshipTypeInfo($caseType);
     if (empty($this->relationshipTypeInfo)) {
-      throw new api_Exception(
+      throw new CRM_Core_Exception(
         'Cannot retrieve relationship type info for case manager. Looks like something wrong with case settings.',
         'cannot_retrieve_manager_relationship_type'
       );
@@ -131,7 +131,7 @@ class CRM_Casetools_Utils_CaseManager {
    */
   private function validateNewManagerIds($newManagerIds) {
     if (!is_array($newManagerIds)) {
-      throw new api_Exception('Manager contact ids have to be array.', 'wrong_format');
+      throw new CRM_Core_Exception('Manager contact ids have to be array.', 'wrong_format');
     }
 
     foreach ($newManagerIds as $managerContactId) {
@@ -141,7 +141,7 @@ class CRM_Casetools_Utils_CaseManager {
         ->execute()
         ->count();
       if (!$exists) {
-        throw new api_Exception('Manager contact(id = ' . $managerContactId . ') does not exist', 'manager_contact_id_does_not_exist');
+        throw new CRM_Core_Exception('Manager contact(id = ' . $managerContactId . ') does not exist', 'manager_contact_id_does_not_exist');
       }
     }
   }
