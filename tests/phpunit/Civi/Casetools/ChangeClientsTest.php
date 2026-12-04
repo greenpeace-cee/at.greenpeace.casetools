@@ -16,6 +16,21 @@ class ChangeClientsTest extends CasetoolsTestCase {
    */
   private $newClientId;
 
+  /**
+   * Make creating the "Reassigned Case" activity fail
+   *
+   * @var bool
+   */
+  private $failReassignedActivity = FALSE;
+
+  public function hook_civicrm_pre($op, $objectName, $id, &$params) {
+    $reassignedTypeId = \CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'activity_type_id', 'Reassigned Case');
+    if ($this->failReassignedActivity && $objectName === 'Activity' && $op === 'create'
+      && ($params['activity_type_id'] ?? NULL) == $reassignedTypeId) {
+      throw new \CRM_Core_Exception('Reassigned Case activity failed');
+    }
+  }
+
   protected function setUp(): void {
     parent::setUp();
     $this->setUpCase();
@@ -139,6 +154,35 @@ class ChangeClientsTest extends CasetoolsTestCase {
 
     $this->assertEquals([$this->clientId], $this->getActivityContactIds($activityId, 'Activity Source'));
     $this->assertEquals([$this->clientId], $this->getActivityContactIds($activityId, 'Activity Targets'));
+  }
+
+  /**
+   * A failure in a late step leaves the case unchanged.
+   */
+  public function testFailureRollsBack(): void {
+    $meetingId = (int) civicrm_api3('Activity', 'create', [
+      'activity_type_id' => 'Meeting',
+      'case_id' => $this->caseId,
+      'source_contact_id' => $this->clientId,
+    ])['id'];
+    $this->failReassignedActivity = TRUE;
+
+    try {
+      civicrm_api3('Case', 'change_clients', [
+        'id' => $this->caseId,
+        'client_id' => $this->newClientId,
+      ]);
+      $this->fail('Expected an exception');
+    }
+    catch (\CRM_Core_Exception $e) {
+      $this->assertStringContainsString('Reassigned Case activity failed', $e->getMessage());
+    }
+
+    $this->assertEquals([$this->clientId], \Civi\Api4\CaseContact::get(FALSE)
+      ->addWhere('case_id', '=', $this->caseId)
+      ->execute()
+      ->column('contact_id'));
+    $this->assertEquals([$this->clientId], $this->getActivityContactIds($meetingId, 'Activity Source'));
   }
 
   /**

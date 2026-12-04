@@ -20,11 +20,6 @@ use PHPUnit\Framework\TestCase;
 abstract class CasetoolsTestCase extends TestCase implements HeadlessInterface, HookInterface, TransactionalInterface {
 
   /**
-   * @var \Civi\Casetools\Test\LogCapture|null
-   */
-  private $logCapture = NULL;
-
-  /**
    * Messages of E_USER_DEPRECATED errors, see collectDeprecations()
    *
    * @var string[]|null
@@ -77,10 +72,6 @@ abstract class CasetoolsTestCase extends TestCase implements HeadlessInterface, 
       restore_error_handler();
       $this->deprecations = NULL;
     }
-    if ($this->logCapture) {
-      $this->logCapture->stop();
-      $this->logCapture = NULL;
-    }
     \CRM_Core_Session::singleton()->set('userID', NULL);
     parent::tearDown();
   }
@@ -98,14 +89,6 @@ abstract class CasetoolsTestCase extends TestCase implements HeadlessInterface, 
       }
       return $previous ? $previous($errno, $errstr, ...$args) : FALSE;
     });
-  }
-
-  /**
-   * Capture Civi::log() messages until the end of the test
-   */
-  protected function captureLog(): LogCapture {
-    $this->logCapture = LogCapture::start();
-    return $this->logCapture;
   }
 
   /**

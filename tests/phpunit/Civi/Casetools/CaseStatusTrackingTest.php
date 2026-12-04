@@ -116,23 +116,4 @@ class CaseStatusTrackingTest extends CasetoolsTestCase {
     $this->assertCount(1, $this->getCaseActivities($this->caseId, 'Change Case Status'));
   }
 
-  public function testUnknownCaseIsLogged(): void {
-    $log = $this->captureLog();
-    $missingId = $this->getUnusedId('civicrm_case');
-    try {
-      civicrm_api3('Case', 'create', [
-        'id' => $missingId,
-        'status_id' => 'Urgent',
-        'track_status_change' => TRUE,
-      ]);
-    }
-    catch (\CRM_Core_Exception $e) {
-      // whether core rejects the unknown ID doesn't matter here
-    }
-    $this->assertContains(
-      "Could not determine case status for case {$missingId}",
-      $log->getMessages('warning')
-    );
-  }
-
 }

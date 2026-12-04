@@ -6,7 +6,7 @@
     </include>
   </coverage>
   <testsuites>
-    <testsuite name="My Test Suite">
+    <testsuite name="casetools">
       <directory>./tests/phpunit</directory>
     </testsuite>
   </testsuites>
