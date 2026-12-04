@@ -1,5 +1,4 @@
 <?php
-use CRM_Casetools_ExtensionUtil as E;
 
 /**
  * Activity.fileoncase API specification (optional)

@@ -4,7 +4,6 @@ use Civi\Api4\Activity;
 use Civi\Api4\ActivityContact;
 use Civi\Api4\CaseActivity;
 use Civi\Api4\CaseContact;
-use CRM_Casetools_ExtensionUtil as E;
 
 /**
  * Case.change_clients API specification (optional)

@@ -19,7 +19,7 @@ class CRM_Casetools_Utils_Settings {
       return NULL;
     }
 
-    if (!key_exists($caseType, self::$caseManagerRelationshipTypeInfo)) {
+    if (!array_key_exists($caseType, self::$caseManagerRelationshipTypeInfo)) {
       $managerRoleData = (new CRM_Case_XMLProcessor_Process())->getCaseManagerRoleId($caseType);
       if (empty($managerRoleData)) {
         self::$caseManagerRelationshipTypeInfo[$caseType] = NULL;
