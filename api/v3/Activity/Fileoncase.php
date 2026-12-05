@@ -1,5 +1,4 @@
 <?php
-use CRM_Casetools_ExtensionUtil as E;
 
 /**
  * Activity.fileoncase API specification (optional)
@@ -15,7 +14,7 @@ function _civicrm_api3_activity_fileoncase_spec(&$spec) {
     'title'        => 'Activity ID',
     'type'         => CRM_Utils_Type::T_INT,
     'api.required' => 1,
-    'api.aliases'  => ['activity_id']
+    'api.aliases'  => ['activity_id'],
   ];
 
   $spec['case_id'] = [
@@ -29,6 +28,8 @@ function _civicrm_api3_activity_fileoncase_spec(&$spec) {
 /**
  * Activity.fileoncase API
  *
+ * @deprecated since 1.0, use API4 CaseActivity.create.
+ *
  * @param array $params
  *
  * @return array
@@ -36,19 +37,20 @@ function _civicrm_api3_activity_fileoncase_spec(&$spec) {
  *
  * @see civicrm_api3_create_success
  *
- * @throws API_Exception
+ * @throws CRM_Core_Exception
  */
 function civicrm_api3_activity_fileoncase($params) {
+  CRM_Core_Error::deprecatedWarning('API3 Activity.fileoncase is deprecated, use API4 CaseActivity.create.');
   $activity = new CRM_Activity_DAO_Activity();
   $activity->id = $params['id'];
   if (!$activity->find(TRUE)) {
-    throw new API_Exception('Cannot find activity');
+    throw new CRM_Core_Exception('Cannot find activity');
   }
   $caseActivity = new CRM_Case_DAO_CaseActivity();
   $caseActivity->case_id = $params['case_id'];
   $caseActivity->activity_id = $activity->id;
   if ($caseActivity->find(TRUE)) {
-    throw new API_Exception('Activity is already filed on this case');
+    throw new CRM_Core_Exception('Activity is already filed on this case');
   }
   $caseActivity->save();
   CRM_Utils_Hook::post('create', 'CaseActivity', $caseActivity->id, $caseActivity);

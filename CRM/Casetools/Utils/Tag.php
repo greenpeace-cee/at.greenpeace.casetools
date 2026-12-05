@@ -36,21 +36,13 @@ class CRM_Casetools_Utils_Tag {
       return [];
     }
 
-    $preparedAvailableTags = [];
-    $availableTags = CRM_Core_BAO_Tag::getTagsUsedFor($entityTableName, FALSE);
-
-    if (!empty($availableTags)) {
-      foreach ($availableTags as $tagId => $availableTag) {
-        $preparedAvailableTags[$tagId] = [
-          'id' => $tagId,
-          'name' => $availableTag['name'],
-          'description' => $availableTag['description'],
-          'color' => $availableTag['color'],
-        ];
-      }
-    }
-
-    return $preparedAvailableTags;
+    return (array) \Civi\Api4\Tag::get(FALSE)
+      ->addSelect('id', 'name', 'label', 'description', 'color')
+      ->addWhere('used_for', 'CONTAINS', $entityTableName)
+      ->addWhere('is_tagset', '=', FALSE)
+      ->execute()
+      ->indexBy('id')
+      ->getArrayCopy();
   }
 
   /**
@@ -87,60 +79,33 @@ class CRM_Casetools_Utils_Tag {
    */
   public static function isTagExist($entityTagId, $entityTableName) {
     if (empty($entityTagId) || empty($entityTableName)) {
-      return false;
+      return FALSE;
     }
 
-    try {
-      $tag = civicrm_api3('Tag', 'getsingle', [
-        'used_for' => $entityTableName,
-        'id' => $entityTagId,
-      ]);
-    } catch (CiviCRM_API3_Exception $e) {
-      return false;
-    }
-
-    return !empty($tag['id']);
+    return (bool) \Civi\Api4\Tag::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('id', '=', $entityTagId)
+      ->addWhere('used_for', 'CONTAINS', $entityTableName)
+      ->execute()
+      ->count();
   }
 
   /**
-   * Get tag id by name
+   * Remove tags from the entity
    *
-   * @param $tagName
-   * @return bool
+   * @param int $entityId
+   * @param string $entityTableName
+   * @param array $tagIds
    */
-  public static function getTagId($tagName) {
-    if (empty($tagName)) {
-      return false;
-    }
-
-    try {
-      $tag = civicrm_api3('Tag', 'getsingle', [
-        'name' => $tagName,
-      ]);
-    } catch (CiviCRM_API3_Exception $e) {
-      return false;
-    }
-
-    return (int) $tag['id'];
-  }
-
-  /**
-   * Remove all tags related to the entity
-   *
-   * @param $entityId
-   * @param $entityTableName
-   */
-  public static function deleteAllTagsRelatedToEntity($entityId, $entityTableName) {
-    if (empty($entityId) || empty($entityTableName)) {
+  public static function removeTags($entityId, $entityTableName, array $tagIds) {
+    if (empty($tagIds)) {
       return;
     }
-
-    $tagParams = [
-      'entity_table' => $entityTableName,
-      'entity_id' => $entityId,
-    ];
-
-    CRM_Core_BAO_EntityTag::del($tagParams);
+    \Civi\Api4\EntityTag::delete(FALSE)
+      ->addWhere('entity_table', '=', $entityTableName)
+      ->addWhere('entity_id', '=', $entityId)
+      ->addWhere('tag_id', 'IN', $tagIds)
+      ->execute();
   }
 
   /**
@@ -151,16 +116,15 @@ class CRM_Casetools_Utils_Tag {
    * @param $entityTableName
    * @param bool $isOnlyAddTags
    */
-  public static function setTagIdsToEntity($entityId, $newTagsIds, $entityTableName, $isOnlyAddTags = false) {
+  public static function setTagIdsToEntity($entityId, $newTagsIds, $entityTableName, $isOnlyAddTags = FALSE) {
+    $currentTagIds = self::getTagsIds($entityId, $entityTableName);
     if (!$isOnlyAddTags) {
-      self::deleteAllTagsRelatedToEntity($entityId, $entityTableName);
+      self::removeTags($entityId, $entityTableName, array_diff($currentTagIds, $newTagsIds));
     }
 
-    $currentTagsIds = self::getTagsIds($entityId, $entityTableName);
     $entityIds = [$entityId];
-
-    foreach ($newTagsIds as $tagId) {
-      if (self::isTagExist($tagId, $entityTableName) && !in_array($entityIds, $currentTagsIds)) {
+    foreach (array_unique(array_diff($newTagsIds, $currentTagIds)) as $tagId) {
+      if (self::isTagExist($tagId, $entityTableName)) {
         CRM_Core_BAO_EntityTag::addEntitiesToTag($entityIds, $tagId, $entityTableName, FALSE);
       }
     }

@@ -3,29 +3,48 @@
 class CRM_Casetools_Utils_Case {
 
   /**
-   * Cache for case statuses
-   *
-   * @var array|null
-   */
-  protected static $caseStatuses = null;
-
-  /**
    * Gets case statuses from database
    *
    * @return array
    */
   public static function getStatusesFromDb() {
-    try {
-      $result = civicrm_api3('OptionValue', 'get', [
-        'sequential' => 1,
-        'option_group_id' => "case_status",
-        'options' => ['limit' => 0],
-      ]);
-    } catch (CiviCRM_API3_Exception $e) {
-      return [];
-    }
+    return \Civi\Api4\OptionValue::get(FALSE)
+      ->addSelect('value', 'grouping')
+      ->addWhere('option_group_id:name', '=', 'case_status')
+      ->execute()
+      ->getArrayCopy();
+  }
 
-    return $result['values'];
+  /**
+   * Gets a case, including trashed cases
+   *
+   * @param int $caseId
+   *
+   * @return array|null
+   */
+  public static function getCase($caseId) {
+    return \Civi\Api4\CiviCase::get(FALSE)
+      ->addSelect('id', 'status_id')
+      ->addWhere('id', '=', $caseId)
+      ->addWhere('is_deleted', 'IN', [TRUE, FALSE])
+      ->execute()
+      ->first();
+  }
+
+  /**
+   * Gets the client contact IDs of a case
+   *
+   * @param int $caseId
+   *
+   * @return int[]
+   */
+  public static function getClientIds($caseId) {
+    return \Civi\Api4\CaseContact::get(FALSE)
+      ->addSelect('contact_id')
+      ->addWhere('case_id', '=', $caseId)
+      ->addOrderBy('id')
+      ->execute()
+      ->column('contact_id');
   }
 
   /**
@@ -34,11 +53,11 @@ class CRM_Casetools_Utils_Case {
    * @return array
    */
   public static function getStatuses() {
-    if (!isset(self::$caseStatuses)) {
-      self::$caseStatuses = self::getStatusesFromDb();
+    if (!isset(\Civi::$statics[__CLASS__]['caseStatuses'])) {
+      \Civi::$statics[__CLASS__]['caseStatuses'] = self::getStatusesFromDb();
     }
 
-    return self::$caseStatuses;
+    return \Civi::$statics[__CLASS__]['caseStatuses'];
   }
 
   /**

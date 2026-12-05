@@ -33,18 +33,15 @@ class CRM_Casetools_Hooks_CaseEndDate {
       return;
     }
 
-    try {
-      $currentStatusId = (string) civicrm_api3('Case', 'getvalue', ['return' => "status_id", 'id' => $id]);
-    } catch (CiviCRM_API3_Exception $e) {
-      $currentStatusId = null;
-    }
+    $currentStatusId = CRM_Casetools_Utils_Case::getCase($id)['status_id'] ?? NULL;
 
     $openedStatusesValues = CRM_Casetools_Utils_Case::getOpenedStatusesValues();
     $closedStatusesValues = CRM_Casetools_Utils_Case::getClosedStatusesValues();
 
     if (in_array($currentStatusId, $closedStatusesValues) && in_array($newStatusId, $openedStatusesValues)) {
       $params['end_date'] = '';
-    } else if (in_array($currentStatusId, $openedStatusesValues) && in_array($newStatusId, $closedStatusesValues)) {
+    }
+    elseif (in_array($currentStatusId, $openedStatusesValues) && in_array($newStatusId, $closedStatusesValues)) {
       $params['end_date'] = (new DateTime())->format('Ymd');
     }
   }

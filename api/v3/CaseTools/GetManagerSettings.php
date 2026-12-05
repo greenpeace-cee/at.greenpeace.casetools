@@ -3,11 +3,14 @@
 /**
  * Gets case manager settings
  *
+ * @deprecated since 1.0, unused.
+ *
  * @param $params
  *
  * @return array
  */
 function civicrm_api3_case_tools_get_manager_settings($params) {
+  CRM_Core_Error::deprecatedWarning('API3 CaseTools.get_manager_settings is deprecated and will be removed.');
   return civicrm_api3_create_success(['case_manager_relationship_settings' => (new CRM_Casetools_Utils_CaseManager($params['case_id']))->getCaseManagerRelationshipTypeInfo()]);
 }
 

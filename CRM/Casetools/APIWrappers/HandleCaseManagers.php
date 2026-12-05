@@ -5,7 +5,7 @@
  *
  * Changes case managers if exists 'new_case_manager_ids' param.
  * All case managers not in 'new_case_manager_ids' param will be removed.
- * 
+ *
  * Creates a 'case managers change activity' when the Case.create API is used with
  * the "track_managers_change" parameter set to TRUE.
  *
@@ -37,13 +37,15 @@ class CRM_Casetools_APIWrappers_HandleCaseManagers implements API_Wrapper {
 
     $values = reset($result['values']);
     $caseManager = new CRM_Casetools_Utils_CaseManager($apiRequest['params']['id']);
-    if ($caseManager->getCaseManagerContactIds() == $apiRequest['params']['new_case_manager_ids']) {
+    $currentIds = $caseManager->getCaseManagerContactIds();
+    $newIds = $apiRequest['params']['new_case_manager_ids'];
+    if (!array_diff($currentIds, $newIds) && !array_diff($newIds, $currentIds)) {
       return $result;
     }
-    
+
     $managersChangeReport = $caseManager->setManagerIds($apiRequest['params']['new_case_manager_ids']);
 
-    if (!empty($apiRequest['params']['track_managers_change']))  {
+    if (!empty($apiRequest['params']['track_managers_change'])) {
       $activityParams = [];
       if (!empty($apiRequest['params']['managers_change_activity_params']) && is_array($apiRequest['params']['managers_change_activity_params'])) {
         $activityParams = $apiRequest['params']['managers_change_activity_params'];
@@ -91,7 +93,7 @@ class CRM_Casetools_APIWrappers_HandleCaseManagers implements API_Wrapper {
       $managersNamesAfterUpdate[] = CRM_Contact_BAO_Contact::displayName($contactId);
     }
 
-    $subject = ts('Case id %1. Managers are changed.', [1 => $caseId,]);
+    $subject = ts('Case id %1. Managers are changed.', [1 => $caseId]);
     $details = ts('Managers are changed from: "%1" to "%2".', [
       1 => implode(', ', $managersNamesBeforeUpdate),
       2 => implode(', ', $managersNamesAfterUpdate),
@@ -104,15 +106,7 @@ class CRM_Casetools_APIWrappers_HandleCaseManagers implements API_Wrapper {
       'details' => $details,
     ];
 
-    try {
-      $params['target_id'] = civicrm_api3('Case', 'get', [
-        'sequential' => TRUE,
-        'return'     => 'contact_id',
-        'id'         => $caseId,
-      ])['values'][0]['contact_id'];
-    } catch (CiviCRM_API3_Exception $e) {
-      Civi::log()->warning("Could not determine case client for case {$caseId}: {$e->getMessage()}");
-    }
+    $params['target_id'] = CRM_Casetools_Utils_Case::getClientIds($caseId);
     $params = array_merge($params, $activityParams);
     civicrm_api3('Activity', 'create', $params);
   }

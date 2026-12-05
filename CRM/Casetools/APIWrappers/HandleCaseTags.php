@@ -27,7 +27,8 @@ class CRM_Casetools_APIWrappers_HandleCaseTags implements API_Wrapper {
   }
 
   /**
-   * Create a case managers change activity if requested
+   * Update the case tags, and create a tags change activity if requested
+   *
    * @param $apiRequest
    * @param $result
    *
@@ -40,34 +41,42 @@ class CRM_Casetools_APIWrappers_HandleCaseTags implements API_Wrapper {
 
     $caseId = $apiRequest['params']['id'];
     $tagEntityTable = 'civicrm_case';
-    $isOnlyAddTags = false;
-
-    $tagsBeforeUpdate = CRM_Casetools_Utils_Tag::getTags($caseId, $tagEntityTable);
-    if (CRM_Casetools_Utils_Tag::getTagsIds($caseId, $tagEntityTable) == $apiRequest['params']['tags_ids']) {
-      return $result;
-    }
+    $isOnlyAddTags = FALSE;
 
     if (isset($apiRequest['params']['is_only_add_tags'])) {
       $isOnlyAddTags = (bool) $apiRequest['params']['is_only_add_tags'];
     }
 
-    CRM_Casetools_Utils_Tag::setTagIdsToEntity($caseId, $apiRequest['params']['tags_ids'], $tagEntityTable, $isOnlyAddTags);
+    $currentIds = CRM_Casetools_Utils_Tag::getTagsIds($caseId, $tagEntityTable);
+    $newIds = $apiRequest['params']['tags_ids'];
+    $isAddingTags = (bool) array_diff($newIds, $currentIds);
+    $isRemovingTags = !$isOnlyAddTags && array_diff($currentIds, $newIds);
+    if (!$isAddingTags && !$isRemovingTags) {
+      return $result;
+    }
+
+    $tagsBeforeUpdate = CRM_Casetools_Utils_Tag::getTags($caseId, $tagEntityTable);
+    CRM_Casetools_Utils_Tag::setTagIdsToEntity($caseId, $newIds, $tagEntityTable, $isOnlyAddTags);
     $tagsAfterUpdate = CRM_Casetools_Utils_Tag::getTags($caseId, $tagEntityTable);
 
-    if (!empty($apiRequest['params']['track_tags_change']))  {
-        $activityParams = [];
-        if (!empty($apiRequest['params']['tags_change_activity_params']) && is_array($apiRequest['params']['tags_change_activity_params'])) {
-          $activityParams = $apiRequest['params']['tags_change_activity_params'];
-        }
+    // unknown tags in tags_ids are ignored, so the tags may not have changed
+    $idsAfter = CRM_Casetools_Utils_Tag::getTagsIds($caseId, $tagEntityTable);
+    $isChanged = array_diff($currentIds, $idsAfter) || array_diff($idsAfter, $currentIds);
 
-        $this->createTagsChangeActivity($caseId, $tagsBeforeUpdate, $tagsAfterUpdate, $activityParams);
+    if ($isChanged && !empty($apiRequest['params']['track_tags_change'])) {
+      $activityParams = [];
+      if (!empty($apiRequest['params']['tags_change_activity_params']) && is_array($apiRequest['params']['tags_change_activity_params'])) {
+        $activityParams = $apiRequest['params']['tags_change_activity_params'];
+      }
+
+      $this->createTagsChangeActivity($caseId, $tagsBeforeUpdate, $tagsAfterUpdate, $activityParams);
     }
 
     return $result;
   }
 
   /**
-   * Is should handle case managers
+   * Should the case tags be updated?
    *
    * @param $apiRequest
    *
@@ -80,7 +89,7 @@ class CRM_Casetools_APIWrappers_HandleCaseTags implements API_Wrapper {
   }
 
   /**
-   * Record a managers change activity
+   * Record a tags change activity
    *
    * @param int $caseId
    * @param $tagsBeforeUpdate
@@ -88,19 +97,19 @@ class CRM_Casetools_APIWrappers_HandleCaseTags implements API_Wrapper {
    * @param array $activityParams
    */
   private function createTagsChangeActivity($caseId, $tagsBeforeUpdate, $tagsAfterUpdate, $activityParams) {
-    $tagsNamesBeforeUpdate = [];
+    $tagLabelsBeforeUpdate = [];
     foreach ($tagsBeforeUpdate as $tag) {
-      $tagsNamesBeforeUpdate[] = $tag['name'];
+      $tagLabelsBeforeUpdate[] = $tag['label'];
     }
-    $tagsNamesAfterUpdate = [];
+    $tagLabelsAfterUpdate = [];
     foreach ($tagsAfterUpdate as $tag) {
-      $tagsNamesAfterUpdate[] = $tag['name'];
+      $tagLabelsAfterUpdate[] = $tag['label'];
     }
 
     $subject = ts('Case id %1. Tags are changed.', [1 => $caseId]);
     $details = ts('Tags are changed from: "%1" to "%2".', [
-      1 => implode(', ', $tagsNamesBeforeUpdate),
-      2 => implode(', ', $tagsNamesAfterUpdate),
+      1 => implode(', ', $tagLabelsBeforeUpdate),
+      2 => implode(', ', $tagLabelsAfterUpdate),
     ]);
 
     $params = [
@@ -110,15 +119,7 @@ class CRM_Casetools_APIWrappers_HandleCaseTags implements API_Wrapper {
       'details' => $details,
     ];
 
-    try {
-      $params['target_id'] = civicrm_api3('Case', 'get', [
-        'sequential' => TRUE,
-        'return'     => 'contact_id',
-        'id'         => $caseId,
-      ])['values'][0]['contact_id'];
-    } catch (CiviCRM_API3_Exception $e) {
-      Civi::log()->warning("Could not determine case client for case {$caseId}: {$e->getMessage()}");
-    }
+    $params['target_id'] = CRM_Casetools_Utils_Case::getClientIds($caseId);
     $params = array_merge($params, $activityParams);
     civicrm_api3('Activity', 'create', $params);
   }
