@@ -13,8 +13,6 @@ The extension is licensed under [AGPL-3.0](LICENSE.txt).
 * PHP 8.5+
 * CiviCRM 6.21+ with CiviCase enabled
 
-For older CiviCRM versions, use the `0.1` branch.
-
 ## Installation (Web UI)
 
 This extension has not yet been published for installation via the web UI.
